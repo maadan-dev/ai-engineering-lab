@@ -72,6 +72,7 @@
 html {
   scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
+  overflow-x: clip;
 }
 
 body {
@@ -81,6 +82,8 @@ body {
   color: var(--text);
   line-height: 1.55;
   min-height: 100vh;
+  max-width: 100vw;
+  overflow-x: clip;
   padding-bottom: env(safe-area-inset-bottom, 24px);
 }
 
@@ -598,12 +601,16 @@ code {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .filter-pills {
   display: flex;
   gap: 7px;
   overflow-x: auto;
+  max-width: 100%;
+  min-width: 0;
   padding-bottom: 2px;
   scrollbar-width: none;
 }
@@ -1176,11 +1183,36 @@ code {
 }
 
 @media (max-width: 480px) {
+  .container {
+    padding: 0 12px;
+  }
+  .stats-panel {
+    padding: 13px;
+  }
   .milestone-grid {
-    grid-template-columns: 1fr;
-    gap: 8px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .milestone-card {
+    padding: 8px;
+  }
+  .milestone-top {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    font-size: 0.69rem;
+  }
+  .hero-card {
+    padding: 16px;
+  }
+  .hero-title {
+    font-size: 1.18rem;
   }
   .hero-actions .btn {
     width: 100%;
+  }
+  .step-row {
+    padding: 10px 8px;
   }
 }
