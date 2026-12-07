@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1120" />
+  <meta name="description" content="Single-platform, mobile-friendly AI Engineering learning tracker anchored on Hugging Face LLM & Agents courses with verified deep-links and hands-on build specs." />
+  <title>AI Engineering Lab — Learning Tracker</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f172a'/%3E%3Cpath d='M18 44L32 16l14 28h-7l-7-15-7 15h-7z' fill='%2338bdf8'/%3E%3Ccircle cx='32' cy='43' r='4' fill='%2334d399'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Sticky Header -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">AI</div>
+        <div>
+          <h1 class="brand-title">AI Engineering Lab</h1>
+          <p class="brand-sub">Single-Track · Zero Guesswork</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <a class="icon-btn" id="repoLink" href="https://github.com/maadan-dev/ai-engineering-lab" target="_blank" rel="noopener noreferrer" title="Open GitHub Repository" aria-label="Open GitHub Repository">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.19-3.08-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.79 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.26 5.67.41.36.78 1.07.78 2.15 0 1.55-.01 2.8-.01 3.18 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
+        </a>
+        <button class="icon-btn" id="syncBtn" type="button" title="Sync & Backup Progress" aria-label="Sync and Backup Progress">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        </button>
+        <button class="icon-btn" id="themeBtn" type="button" title="Toggle Dark/Light Mode" aria-label="Toggle Theme">
+          <svg id="themeIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- Overall Progress & Certificate Trackers -->
+    <section class="stats-panel" aria-label="Learning Progress Summary">
+      <div class="overall-row">
+        <div>
+          <div class="stat-eyebrow">Overall Mastery Track</div>
+          <div class="overall-headline">
+            <span id="overallCount">0 / 35 steps</span>
+            <span class="overall-pct" id="overallPct">0%</span>
+          </div>
+        </div>
+        <div class="streak-pill" id="streakPill" title="Completed steps logged">
+          <span class="dot"></span>
+          <span id="remainingLabel">35 left</span>
+        </div>
+      </div>
+      <div class="progress-track lg" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="overallBarWrap">
+        <div class="progress-fill" id="overallBar" style="width: 0%"></div>
+      </div>
+
+      <div class="milestone-grid">
+        <div class="milestone-card">
+          <div class="milestone-top">
+            <span class="milestone-label">HF Agents Cert</span>
+            <span class="milestone-val" id="agentsCertVal">0/0</span>
+          </div>
+          <div class="progress-track sm"><div class="progress-fill amber" id="agentsCertBar" style="width: 0%"></div></div>
+        </div>
+        <div class="milestone-card">
+          <div class="milestone-top">
+            <span class="milestone-label">HF LLM Cert</span>
+            <span class="milestone-val" id="llmCertVal">0/0</span>
+          </div>
+          <div class="progress-track sm"><div class="progress-fill sky" id="llmCertBar" style="width: 0%"></div></div>
+        </div>
+        <div class="milestone-card">
+          <div class="milestone-top">
+            <span class="milestone-label">Hands-On Labs</span>
+            <span class="milestone-val" id="labsVal">0/6</span>
+          </div>
+          <div class="progress-track sm"><div class="progress-fill emerald" id="labsBar" style="width: 0%"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- NEXT UP HERO CARD -->
+    <section class="hero-card" id="nextUpCard" aria-label="Next Up Recommended Step">
+      <!-- Populated dynamically by app.js -->
+    </section>
+
+    <!-- Rules Banner (Collapsible / Compact) -->
+    <details class="rules-strip">
+      <summary>
+        <span>The 3 Anti-Guesswork Rules</span>
+        <span class="muted-hint">Tap to view</span>
+      </summary>
+      <ol class="rules-list">
+        <li><strong>One link at a time:</strong> Always work from the <em>Next Up</em> card above so you never juggle 5 platforms simultaneously.</li>
+        <li><strong>Write the first draft yourself:</strong> Every <code>labs/</code> folder contains a strict build spec only (no solutions). Use AI to review &amp; quiz after you code.</li>
+        <li><strong>2-Minute Out-Loud Gate:</strong> Don't check off a module until you can answer its Gate Flashcards and explain your lab out loud without looking at the code.</li>
+      </ol>
+    </details>
+
+    <!-- Filters & Search -->
+    <section class="controls-bar" aria-label="Filter and search curriculum">
+      <div class="filter-pills" id="filterPills" role="tablist">
+        <button class="pill active" data-filter="all" type="button">All</button>
+        <button class="pill" data-filter="remaining" type="button">Remaining</button>
+        <button class="pill" data-filter="hf-agents" type="button">HF Agents Cert</button>
+        <button class="pill" data-filter="hf-llm" type="button">HF LLM Cert</button>
+        <button class="pill" data-filter="build" type="button">Hands-On Labs</button>
+        <button class="pill" data-filter="completed" type="button">Completed</button>
+      </div>
+      <div class="search-wrap">
+        <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="search" id="searchInput" class="search-input" placeholder="Search topic (e.g., LoRA, RRF, BPE, PyTorch, LangGraph)..." autocomplete="off" />
+      </div>
+    </section>
+
+    <!-- Curriculum Modules List -->
+    <section id="modulesContainer" class="modules-list" aria-label="Curriculum Modules">
+      <!-- Populated dynamically by app.js -->
+    </section>
+  </main>
+
+  <!-- Floating Jump-to-Next Button on Mobile Scroll -->
+  <button id="jumpNextBtn" class="fab-next hidden" type="button" aria-label="Scroll to Next Up">
+    ↑ Next Up
+  </button>
+
+  <!-- Step Detail / Build Spec Modal (Bottom sheet on mobile, modal on desktop) -->
+  <div class="modal-backdrop hidden" id="stepModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="modalStepTitle">
+    <div class="modal-sheet" id="stepModalSheet">
+      <div class="modal-handle" aria-hidden="true"></div>
+      <div class="modal-header">
+        <div id="modalBadges" class="badge-row"></div>
+        <button class="icon-btn close-btn" id="closeStepModal" type="button" aria-label="Close details">✕</button>
+      </div>
+      <div class="modal-body" id="stepModalBody">
+        <!-- Populated dynamically -->
+      </div>
+      <div class="modal-footer" id="stepModalFooter">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Sync & Backup Modal -->
+  <div class="modal-backdrop hidden" id="syncModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="syncModalTitle">
+    <div class="modal-sheet compact">
+      <div class="modal-handle" aria-hidden="true"></div>
+      <div class="modal-header">
+        <h2 id="syncModalTitle" class="modal-title-sm">Sync &amp; Backup Progress</h2>
+        <button class="icon-btn close-btn" id="closeSyncModal" type="button" aria-label="Close sync modal">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">Your progress is saved automatically on this device. Use a <strong>Sync Code</strong> to move progress between your phone and laptop in 2 seconds, or download a JSON backup.</p>
+
+        <div class="sync-block">
+          <label class="field-label" for="syncCodeBox">Shareable Sync Code (Phone ↔ Laptop)</label>
+          <textarea id="syncCodeBox" class="notes-textarea mono" rows="3" readonly></textarea>
+          <div class="btn-row">
+            <button class="btn btn-primary" id="copySyncCodeBtn" type="button">Copy Sync Code</button>
+            <button class="btn btn-secondary" id="downloadJsonBtn" type="button">Download JSON</button>
+          </div>
+        </div>
+
+        <div class="sync-block">
+          <label class="field-label" for="importSyncInput">Restore From Sync Code or JSON</label>
+          <textarea id="importSyncInput" class="notes-textarea mono" rows="3" placeholder="Paste your Sync Code or exported JSON here..."></textarea>
+          <div class="btn-row">
+            <button class="btn btn-secondary" id="importSyncBtn" type="button">Restore Progress</button>
+            <label class="btn btn-ghost file-btn">
+              Upload JSON
+              <input type="file" id="uploadJsonInput" accept=".json,application/json" hidden />
+            </label>
+          </div>
+        </div>
+
+        <div class="danger-zone">
+          <button class="btn btn-danger-outline" id="resetProgressBtn" type="button">Reset All Progress</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <footer class="site-footer container">
+    <p>Built for <a href="https://github.com/maadan-dev/ai-engineering-lab" target="_blank" rel="noopener noreferrer">maadan-dev/ai-engineering-lab</a> · Anchored on Hugging Face LLM &amp; AI Agents Courses · All deep-links verified.</p>
+  </footer>
+
+  <script src="curriculum.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
