@@ -1216,3 +1216,261 @@ code {
     padding: 10px 8px;
   }
 }
+
+
+/* ==========================================================================
+   Track Switcher Tabs & Daily DSA Gym (Spaced Repetition)
+   ========================================================================== */
+
+.track-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 5px;
+}
+
+.track-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  min-width: 0;
+}
+
+.track-tab:hover {
+  color: var(--text);
+  background: var(--bg-subtle);
+}
+
+.track-tab.active {
+  background: var(--primary);
+  color: var(--primary-ink);
+  box-shadow: 0 4px 12px rgba(56, 189, 248, 0.22);
+}
+
+.tab-badge {
+  font-size: 0.71rem;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.22);
+  color: inherit;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.track-tab:not(.active) .tab-badge {
+  background: var(--bg-subtle);
+  color: var(--text-soft);
+}
+
+.track-tab:not(.active) .tab-badge.has-due {
+  background: var(--amber-bg);
+  color: var(--amber);
+}
+
+.track-view {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+/* DSA Hero & Status Badges */
+.hero-card.dsa-hero.is-rewrite {
+  background: linear-gradient(155deg, color-mix(in srgb, var(--amber) 13%, var(--bg-card)), var(--bg-card) 58%);
+  border-color: color-mix(in srgb, var(--amber) 45%, var(--border));
+}
+
+.next-tag.rewrite-tag {
+  background: var(--amber);
+  color: #1f1302;
+}
+
+.next-tag.done-today-tag {
+  background: var(--emerald);
+  color: #032217;
+}
+
+.badge-easy { background: var(--emerald-bg); color: var(--emerald); }
+.badge-medium { background: var(--amber-bg); color: var(--amber); }
+.badge-due { background: var(--rose-bg); color: var(--rose); }
+.badge-mastered { background: var(--emerald-bg); color: var(--emerald); }
+.badge-review { background: var(--violet-bg); color: var(--violet); }
+
+.hint-box {
+  background: var(--bg-subtle);
+  border: 1px dashed var(--border-strong);
+  border-radius: 12px;
+  padding: 10px 13px;
+  margin-bottom: 14px;
+}
+
+.hint-box summary {
+  cursor: pointer;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.hint-box summary::-webkit-details-marker { display: none; }
+
+.hint-box p {
+  margin: 8px 0 0;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border);
+  font-size: 0.87rem;
+  color: var(--text-soft);
+}
+
+.rating-section {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--border);
+}
+
+.rating-label {
+  font-size: 0.74rem;
+  font-weight: 750;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+
+.rating-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.rate-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 10px 8px;
+  border-radius: 12px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-subtle);
+  color: var(--text);
+  font-family: inherit;
+  cursor: pointer;
+  transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
+  text-align: center;
+}
+
+.rate-btn:active { transform: scale(0.97); }
+
+.rate-btn strong {
+  font-size: 0.82rem;
+  line-height: 1.2;
+}
+
+.rate-btn span {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.rate-btn.hard {
+  border-color: color-mix(in srgb, var(--rose) 42%, transparent);
+  background: var(--rose-bg);
+}
+.rate-btn.hard strong { color: var(--rose); }
+
+.rate-btn.good {
+  border-color: color-mix(in srgb, var(--amber) 42%, transparent);
+  background: var(--amber-bg);
+}
+.rate-btn.good strong { color: var(--amber); }
+
+.rate-btn.easy {
+  border-color: color-mix(in srgb, var(--emerald) 45%, transparent);
+  background: var(--emerald-bg);
+}
+.rate-btn.easy strong { color: var(--emerald); }
+
+.dsa-status-dot {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  border: 2px solid var(--border-strong);
+  display: grid;
+  place-items: center;
+  font-size: 0.78rem;
+  font-weight: 800;
+  flex-shrink: 0;
+  margin-top: 1px;
+  cursor: pointer;
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.dsa-status-dot.mastered {
+  background: var(--emerald);
+  border-color: var(--emerald);
+  color: #032217;
+}
+
+.dsa-status-dot.due {
+  background: var(--amber-bg);
+  border-color: var(--amber);
+  color: var(--amber);
+}
+
+.dsa-status-dot.learning {
+  background: var(--sky-bg);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.today-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 13px;
+  margin-bottom: 14px;
+  border-radius: 12px;
+  background: var(--emerald-bg);
+  border: 1px solid color-mix(in srgb, var(--emerald) 35%, transparent);
+  font-size: 0.84rem;
+  color: var(--emerald);
+  font-weight: 650;
+}
+
+@media (max-width: 480px) {
+  .track-tab {
+    font-size: 0.8rem;
+    padding: 9px 6px;
+    gap: 5px;
+  }
+  .rating-grid {
+    grid-template-columns: 1fr;
+  }
+  .rate-btn {
+    flex-direction: row;
+    justify-content: space-between;
+    padding: 11px 14px;
+  }
+}

@@ -37,6 +37,20 @@
   </header>
 
   <main class="container main-content">
+    <!-- Primary Track Switcher (AI Track vs. Daily DSA Gym) -->
+    <nav class="track-tabs" role="tablist" aria-label="Learning Tracks">
+      <button class="track-tab active" id="tabAiBtn" data-tab="ai" type="button" role="tab" aria-selected="true">
+        <span>AI Engineering</span>
+        <span class="tab-badge" id="tabAiBadge">0/35</span>
+      </button>
+      <button class="track-tab" id="tabDsaBtn" data-tab="dsa" type="button" role="tab" aria-selected="false">
+        <span>Daily DSA Gym</span>
+        <span class="tab-badge" id="tabDsaBadge">0/40</span>
+      </button>
+    </nav>
+
+    <!-- ===================== AI ENGINEERING VIEW ===================== -->
+    <div id="aiTrackView" class="track-view">
     <!-- Overall Progress & Certificate Trackers -->
     <section class="stats-panel" aria-label="Learning Progress Summary">
       <div class="overall-row">
@@ -119,6 +133,92 @@
     <section id="modulesContainer" class="modules-list" aria-label="Curriculum Modules">
       <!-- Populated dynamically by app.js -->
     </section>
+    </div><!-- /#aiTrackView -->
+
+    <!-- ===================== DAILY DSA GYM VIEW ===================== -->
+    <div id="dsaTrackView" class="track-view hidden">
+      <!-- DSA Stats Panel -->
+      <section class="stats-panel" aria-label="Daily DSA Progress">
+        <div class="overall-row">
+          <div>
+            <div class="stat-eyebrow">Daily DSA Gym · 20 Min / Day</div>
+            <div class="overall-headline">
+              <span id="dsaSolvedCount">0 / 40 solved</span>
+              <span class="overall-pct" id="dsaSolvedPct">0%</span>
+            </div>
+          </div>
+          <div class="streak-pill" id="dsaStreakPill" title="Consecutive days with a solve or rewrite">
+            <span class="dot"></span>
+            <span id="dsaStreakLabel">0-day streak</span>
+          </div>
+        </div>
+        <div class="progress-track lg">
+          <div class="progress-fill" id="dsaOverallBar" style="width: 0%"></div>
+        </div>
+
+        <div class="milestone-grid">
+          <div class="milestone-card">
+            <div class="milestone-top">
+              <span class="milestone-label">Due Rewrite</span>
+              <span class="milestone-val" id="dsaDueVal">0</span>
+            </div>
+            <div class="progress-track sm"><div class="progress-fill amber" id="dsaDueBar" style="width: 0%"></div></div>
+          </div>
+          <div class="milestone-card">
+            <div class="milestone-top">
+              <span class="milestone-label">Mastered (14d+)</span>
+              <span class="milestone-val" id="dsaMasteredVal">0/40</span>
+            </div>
+            <div class="progress-track sm"><div class="progress-fill emerald" id="dsaMasteredBar" style="width: 0%"></div></div>
+          </div>
+          <div class="milestone-card">
+            <div class="milestone-top">
+              <span class="milestone-label">Done Today</span>
+              <span class="milestone-val" id="dsaTodayVal">0</span>
+            </div>
+            <div class="progress-track sm"><div class="progress-fill sky" id="dsaTodayBar" style="width: 0%"></div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TODAY'S DSA WORKOUT HERO CARD -->
+      <section class="hero-card dsa-hero" id="dsaTodayCard" aria-label="Today's DSA Workout">
+        <!-- Populated dynamically by app.js -->
+      </section>
+
+      <!-- How Spaced Repetition Works -->
+      <details class="rules-strip">
+        <summary>
+          <span>How Anti-Decay Spaced Repetition Works</span>
+          <span class="muted-hint">Tap to view</span>
+        </summary>
+        <ol class="rules-list">
+          <li><strong>Rewrites come first:</strong> Whenever a previously solved problem is due, it automatically takes over your <em>Today's Workout</em> card so you rewrite it cold from memory before it decays.</li>
+          <li><strong>Rate honestly after solving:</strong> <em>Need Rewrite</em> → returns in <strong>1 day</strong> · <em>Solved w/ Effort</em> → <strong>4 days</strong> · <em>Solved Cold</em> → climbs <strong>7d → 14d → 30d → 60d (Mastered)</strong>.</li>
+          <li><strong>20-minute cap:</strong> Struggle cleanly for 15–20 minutes, peek at the 1-line invariant hint only if stuck, then rate it <em>Need Rewrite</em> so you prove you own it tomorrow!</li>
+        </ol>
+      </details>
+
+      <!-- DSA Filters & Search -->
+      <section class="controls-bar" aria-label="Filter and search DSA problems">
+        <div class="filter-pills" id="dsaFilterPills" role="tablist">
+          <button class="pill active" data-dsa-filter="all" type="button">All (40)</button>
+          <button class="pill" data-dsa-filter="due" type="button">Due Rewrite</button>
+          <button class="pill" data-dsa-filter="unsolved" type="button">Unsolved</button>
+          <button class="pill" data-dsa-filter="learning" type="button">In Review</button>
+          <button class="pill" data-dsa-filter="mastered" type="button">Mastered</button>
+        </div>
+        <div class="search-wrap">
+          <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="search" id="dsaSearchInput" class="search-input" placeholder="Search problem or pattern (e.g., 3Sum, Sliding Window, BFS)..." autocomplete="off" />
+        </div>
+      </section>
+
+      <!-- Pattern Groups Accordion -->
+      <section id="dsaPatternsContainer" class="modules-list" aria-label="DSA Patterns">
+        <!-- Populated dynamically by app.js -->
+      </section>
+    </div><!-- /#dsaTrackView -->
   </main>
 
   <!-- Floating Jump-to-Next Button on Mobile Scroll -->
@@ -190,6 +290,7 @@
   </footer>
 
   <script src="curriculum.js"></script>
+  <script src="dsa-curriculum.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

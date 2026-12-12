@@ -7,6 +7,7 @@ A single-track, zero-guesswork AI Engineering curriculum and hands-on build repo
 Open the live single-platform tracker on GitHub Pages (works on phone & desktop, tracks your exact **"Next Up →"** step, both free Hugging Face Certificates, personal study notes, and lab self-checks):
 
 - **Live Tracker URL:** https://maadan-dev.github.io/ai-engineering-lab/
+- **Daily DSA Gym (Spaced Repetition):** https://maadan-dev.github.io/ai-engineering-lab/#dsa *(40 core LeetCode problems across 8 interview patterns with automatic anti-decay rewrite scheduling)*
 - **Local Preview:** Open [`docs/index.html`](./docs/index.html) directly in any browser (zero build step required).
 
 > **Enabling GitHub Pages (one-time setup):** In your GitHub repo go to **Settings → Pages → Build and deployment → Source**, and choose **GitHub Actions** (this repo includes `.github/workflows/pages.yml` to deploy `docs/` automatically on every push to `main`). You can also choose **Deploy from a branch → `main` / `/docs`**.

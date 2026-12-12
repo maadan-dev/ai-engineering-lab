@@ -1,12 +1,14 @@
 (() => {
   const CURRICULUM = window.AI_LAB_CURRICULUM || [];
+  const DSA_PATTERNS = window.AI_LAB_DSA || [];
   const CONFIG = window.AI_LAB_CONFIG || {
     repoUrl: "https://github.com/maadan-dev/ai-engineering-lab",
     storageKey: "ai_engineering_lab_progress_v1"
   };
   const THEME_KEY = "ai_engineering_lab_theme_v1";
+  const TAB_KEY = "ai_engineering_lab_active_tab_v1";
 
-  // Flatten steps with module reference & 1-based global index
+  // Flatten AI curriculum steps
   const ALL_STEPS = [];
   CURRICULUM.forEach((mod) => {
     mod.steps.forEach((step) => {
@@ -21,33 +23,97 @@
     });
   });
 
-  // State
+  // Flatten DSA problems
+  const ALL_DSA = [];
+  DSA_PATTERNS.forEach((pat) => {
+    pat.problems.forEach((prob) => {
+      ALL_DSA.push({
+        ...prob,
+        patternId: pat.id,
+        patternNumber: pat.number,
+        patternTitle: pat.title,
+        globalIndex: ALL_DSA.length + 1
+      });
+    });
+  });
+
+  // Spaced repetition intervals (days) for "Solved Cold"
+  // Level 0 -> 1d (struggled/rewrite), 1 -> 4d, 2 -> 7d, 3 -> 14d (Mastered), 4 -> 30d, 5 -> 60d
+  const COLD_INTERVALS = [4, 7, 14, 30, 60];
+
+  function todayStr() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+
+  function addDays(dateStr, days) {
+    const [y, m, d] = dateStr.split("-").map(Number);
+    const dt = new Date(y, m - 1, d);
+    dt.setDate(dt.getDate() + days);
+    const ny = dt.getFullYear();
+    const nm = String(dt.getMonth() + 1).padStart(2, "0");
+    const nd = String(dt.getDate()).padStart(2, "0");
+    return `${ny}-${nm}-${nd}`;
+  }
+
+  function daysBetween(fromStr, toStr) {
+    const [y1, m1, d1] = fromStr.split("-").map(Number);
+    const [y2, m2, d2] = toStr.split("-").map(Number);
+    const t1 = new Date(y1, m1 - 1, d1).getTime();
+    const t2 = new Date(y2, m2 - 1, d2).getTime();
+    return Math.round((t2 - t1) / 86400000);
+  }
+
+  // State (backwards-compatible with existing AI-only progress)
   const defaultState = () => ({
     completed: {},       // { stepId: ISOString }
     checklists: {},      // { stepId: { idx: true } }
-    notes: {}            // { stepId: string }
+    notes: {},           // { stepId: string }
+    dsa: {
+      items: {},         // { lcId: { reps, level, lastSolved, nextReview, lastRating, note } }
+      dates: {}          // { "YYYY-MM-DD": count }
+    }
   });
 
   let state = loadState();
+  let activeTab = loadActiveTab();
   let activeFilter = "all";
   let searchQuery = "";
   let openModules = new Set();
-  let activeModalStepId = null;
+
+  let dsaFilter = "all";
+  let dsaSearch = "";
+  let openPatterns = new Set();
+  let dsaFocusOverrideId = null;
+
+  let activeModal = null; // { kind: "ai" | "dsa", id: string }
   let toastTimer = null;
 
   function loadState() {
     try {
       const raw = localStorage.getItem(CONFIG.storageKey);
       if (!raw) return defaultState();
-      const parsed = JSON.parse(raw);
-      return {
-        completed: parsed.completed && typeof parsed.completed === "object" ? parsed.completed : {},
-        checklists: parsed.checklists && typeof parsed.checklists === "object" ? parsed.checklists : {},
-        notes: parsed.notes && typeof parsed.notes === "object" ? parsed.notes : {}
-      };
+      return normalizeState(JSON.parse(raw));
     } catch {
       return defaultState();
     }
+  }
+
+  function normalizeState(parsed) {
+    const base = defaultState();
+    if (!parsed || typeof parsed !== "object") return base;
+    return {
+      completed: parsed.completed && typeof parsed.completed === "object" ? parsed.completed : {},
+      checklists: parsed.checklists && typeof parsed.checklists === "object" ? parsed.checklists : {},
+      notes: parsed.notes && typeof parsed.notes === "object" ? parsed.notes : {},
+      dsa: {
+        items: parsed.dsa && parsed.dsa.items && typeof parsed.dsa.items === "object" ? parsed.dsa.items : {},
+        dates: parsed.dsa && parsed.dsa.dates && typeof parsed.dsa.dates === "object" ? parsed.dsa.dates : {}
+      }
+    };
   }
 
   function saveState() {
@@ -56,6 +122,29 @@
     } catch {
       showToast("Could not save to browser storage.");
     }
+  }
+
+  function loadActiveTab() {
+    if (window.location.hash === "#dsa") return "dsa";
+    if (window.location.hash === "#ai") return "ai";
+    try {
+      const saved = localStorage.getItem(TAB_KEY);
+      return saved === "dsa" ? "dsa" : "ai";
+    } catch {
+      return "ai";
+    }
+  }
+
+  function setActiveTab(tab) {
+    activeTab = tab === "dsa" ? "dsa" : "ai";
+    try { localStorage.setItem(TAB_KEY, activeTab); } catch {}
+    document.getElementById("aiTrackView").classList.toggle("hidden", activeTab !== "ai");
+    document.getElementById("dsaTrackView").classList.toggle("hidden", activeTab !== "dsa");
+    document.getElementById("tabAiBtn").classList.toggle("active", activeTab === "ai");
+    document.getElementById("tabDsaBtn").classList.toggle("active", activeTab === "dsa");
+    document.getElementById("tabAiBtn").setAttribute("aria-selected", String(activeTab === "ai"));
+    document.getElementById("tabDsaBtn").setAttribute("aria-selected", String(activeTab === "dsa"));
+    updateFabVisibility();
   }
 
   function isDone(stepId) {
@@ -89,26 +178,24 @@
   }
 
   function certBadgeHtml(step) {
-    if (step.cert === "hf-agents") {
-      return `<span class="badge badge-cert">HF Agents Cert</span>`;
-    }
-    if (step.cert === "hf-llm") {
-      return `<span class="badge badge-cert">HF LLM Cert</span>`;
-    }
+    if (step.cert === "hf-agents") return `<span class="badge badge-cert">HF Agents Cert</span>`;
+    if (step.cert === "hf-llm") return `<span class="badge badge-cert">HF LLM Cert</span>`;
     return "";
   }
 
-  // Initialize active module open by default
-  function ensureActiveModuleOpen() {
+  function ensureActiveGroupsOpen() {
     const next = getNextStep();
-    if (next) {
-      openModules.add(next.moduleId);
-    } else if (CURRICULUM.length) {
-      openModules.add(CURRICULUM[CURRICULUM.length - 1].id);
-    }
+    if (next) openModules.add(next.moduleId);
+    else if (CURRICULUM.length) openModules.add(CURRICULUM[CURRICULUM.length - 1].id);
+
+    const workout = getTodayDsaTarget();
+    if (workout) openPatterns.add(workout.problem.patternId);
+    else if (DSA_PATTERNS.length) openPatterns.add(DSA_PATTERNS[0].id);
   }
 
-  // Render stats dashboard
+  // =========================================================================
+  // AI ENGINEERING TRACK RENDERING
+  // =========================================================================
   function renderStats() {
     const total = ALL_STEPS.length;
     const doneCount = ALL_STEPS.filter((s) => isDone(s.id)).length;
@@ -120,22 +207,20 @@
     document.getElementById("overallBarWrap").setAttribute("aria-valuenow", String(pct));
     document.getElementById("remainingLabel").textContent =
       doneCount === total ? "All done!" : `${total - doneCount} left`;
+    document.getElementById("tabAiBadge").textContent = `${doneCount}/${total}`;
 
-    // HF Agents Cert
     const agentsSteps = ALL_STEPS.filter((s) => s.cert === "hf-agents");
     const agentsDone = agentsSteps.filter((s) => isDone(s.id)).length;
     document.getElementById("agentsCertVal").textContent = `${agentsDone}/${agentsSteps.length}`;
     document.getElementById("agentsCertBar").style.width =
       `${agentsSteps.length ? Math.round((agentsDone / agentsSteps.length) * 100) : 0}%`;
 
-    // HF LLM Cert
     const llmSteps = ALL_STEPS.filter((s) => s.cert === "hf-llm");
     const llmDone = llmSteps.filter((s) => isDone(s.id)).length;
     document.getElementById("llmCertVal").textContent = `${llmDone}/${llmSteps.length}`;
     document.getElementById("llmCertBar").style.width =
       `${llmSteps.length ? Math.round((llmDone / llmSteps.length) * 100) : 0}%`;
 
-    // Hands-On Labs
     const labSteps = ALL_STEPS.filter((s) => s.type === "build");
     const labDone = labSteps.filter((s) => isDone(s.id)).length;
     document.getElementById("labsVal").textContent = `${labDone}/${labSteps.length}`;
@@ -143,7 +228,6 @@
       `${labSteps.length ? Math.round((labDone / labSteps.length) * 100) : 0}%`;
   }
 
-  // Render Next Up Hero Card
   function renderHero() {
     const hero = document.getElementById("nextUpCard");
     const next = getNextStep();
@@ -152,7 +236,7 @@
       hero.innerHTML = `
         <div class="hero-eyebrow-row">
           <span class="next-tag">TRACK COMPLETE</span>
-          <span class="hero-step-meta">35 / 35 steps finished</span>
+          <span class="hero-step-meta">${ALL_STEPS.length} / ${ALL_STEPS.length} steps finished</span>
         </div>
         <h2 class="hero-title">You Completed the Entire AI Engineering Lab!</h2>
         <p class="hero-intro">
@@ -164,7 +248,7 @@
         </div>
       `;
       document.getElementById("heroReviewBtn")?.addEventListener("click", () => {
-        if (ALL_STEPS[0]) openStepModal(ALL_STEPS[0].id);
+        if (ALL_STEPS[0]) openAiModal(ALL_STEPS[0].id);
       });
       return;
     }
@@ -207,14 +291,11 @@
       ${extraLinksHtml}
     `;
 
-    document.getElementById("heroOpenSpecBtn")?.addEventListener("click", () => openStepModal(next.id));
-    document.getElementById("heroDetailsBtn")?.addEventListener("click", () => openStepModal(next.id));
-    document.getElementById("heroMarkDoneBtn")?.addEventListener("click", () => {
-      toggleComplete(next.id, true);
-    });
+    document.getElementById("heroOpenSpecBtn")?.addEventListener("click", () => openAiModal(next.id));
+    document.getElementById("heroDetailsBtn")?.addEventListener("click", () => openAiModal(next.id));
+    document.getElementById("heroMarkDoneBtn")?.addEventListener("click", () => toggleComplete(next.id, true));
   }
 
-  // Filter logic
   function stepMatchesFilter(step) {
     if (activeFilter === "remaining" && isDone(step.id)) return false;
     if (activeFilter === "completed" && !isDone(step.id)) return false;
@@ -225,12 +306,7 @@
     if (searchQuery.trim()) {
       const q = searchQuery.trim().toLowerCase();
       const haystack = [
-        step.code,
-        step.title,
-        step.platform,
-        step.intro,
-        step.moduleTitle,
-        step.phase,
+        step.code, step.title, step.platform, step.intro, step.moduleTitle, step.phase,
         ...(step.focusPoints || []),
         ...(step.buildSpec ? [step.buildSpec.folder, step.buildSpec.goal, ...step.buildSpec.deliverables] : [])
       ].join(" ").toLowerCase();
@@ -239,7 +315,6 @@
     return true;
   }
 
-  // Render Modules Accordion
   function renderModules() {
     const container = document.getElementById("modulesContainer");
     const next = getNextStep();
@@ -336,19 +411,11 @@
       `);
     });
 
-    if (visibleModulesCount === 0) {
-      container.innerHTML = `
-        <div class="empty-state">
-          <p><strong>No matching steps found.</strong></p>
-          <p>Try clearing your search or switching back to the <em>All</em> filter.</p>
-        </div>
-      `;
-    } else {
-      container.innerHTML = htmlParts.join("");
-    }
+    container.innerHTML = visibleModulesCount === 0
+      ? `<div class="empty-state"><p><strong>No matching steps found.</strong></p><p>Try clearing your search or switching back to <em>All</em>.</p></div>`
+      : htmlParts.join("");
   }
 
-  // Toggle step completion
   function toggleComplete(stepId, autoAdvanceToast = false) {
     const step = ALL_STEPS.find((s) => s.id === stepId);
     if (!step) return;
@@ -361,9 +428,7 @@
       const upcoming = getNextStep();
       if (upcoming) {
         openModules.add(upcoming.moduleId);
-        showToast(autoAdvanceToast
-          ? `Done! Next up: ${upcoming.code} ${upcoming.title}`
-          : `Completed ${step.code}!`);
+        showToast(autoAdvanceToast ? `Done! Next up: ${upcoming.code} ${upcoming.title}` : `Completed ${step.code}!`);
       } else {
         showToast("All 35 steps complete — huge milestone!");
       }
@@ -371,26 +436,408 @@
 
     saveState();
     renderAll();
-    if (activeModalStepId === stepId) {
-      renderStepModal(stepId);
+    if (activeModal && activeModal.kind === "ai" && activeModal.id === stepId) {
+      renderAiModal(stepId);
     }
   }
 
-  // Step Detail & Build Spec Modal
-  function openStepModal(stepId) {
-    activeModalStepId = stepId;
-    renderStepModal(stepId);
+  // =========================================================================
+  // DAILY DSA GYM — SPACED REPETITION ENGINE
+  // =========================================================================
+  function getDsaRecord(id) {
+    return state.dsa.items[id] || null;
+  }
+
+  function getDsaStatus(id) {
+    const rec = getDsaRecord(id);
+    if (!rec || !rec.reps) return "unsolved";
+    const today = todayStr();
+    if (rec.nextReview && rec.nextReview <= today) return "due";
+    if (rec.level >= 3) return "mastered"; // 14d+ interval
+    return "learning";
+  }
+
+  function getDsaDueList() {
+    const today = todayStr();
+    return ALL_DSA
+      .filter((p) => {
+        const rec = getDsaRecord(p.id);
+        return rec && rec.reps > 0 && rec.nextReview && rec.nextReview <= today;
+      })
+      .sort((a, b) => {
+        const ra = getDsaRecord(a.id);
+        const rb = getDsaRecord(b.id);
+        return (ra.nextReview || "").localeCompare(rb.nextReview || "");
+      });
+  }
+
+  function getDsaNextNew() {
+    return ALL_DSA.find((p) => !getDsaRecord(p.id) || !getDsaRecord(p.id).reps) || null;
+  }
+
+  function getTodayDsaTarget() {
+    if (dsaFocusOverrideId) {
+      const custom = ALL_DSA.find((p) => p.id === dsaFocusOverrideId);
+      if (custom) {
+        const st = getDsaStatus(custom.id);
+        return { mode: st === "due" ? "rewrite" : (st === "unsolved" ? "new" : "revisit"), problem: custom };
+      }
+    }
+    const due = getDsaDueList();
+    if (due.length > 0) return { mode: "rewrite", problem: due[0], dueCount: due.length };
+    const nextNew = getDsaNextNew();
+    if (nextNew) return { mode: "new", problem: nextNew, dueCount: 0 };
+
+    // All 40 solved and none overdue -> pick earliest upcoming review for optional bonus rewrite
+    const upcoming = [...ALL_DSA].sort((a, b) => {
+      const ra = getDsaRecord(a.id);
+      const rb = getDsaRecord(b.id);
+      return (ra?.nextReview || "9999").localeCompare(rb?.nextReview || "9999");
+    });
+    return upcoming.length ? { mode: "bonus", problem: upcoming[0], dueCount: 0 } : null;
+  }
+
+  function computeDsaStreak() {
+    const dates = state.dsa.dates || {};
+    const today = todayStr();
+    let streak = 0;
+    let cursor = dates[today] > 0 ? today : addDays(today, -1);
+    while (dates[cursor] > 0) {
+      streak++;
+      cursor = addDays(cursor, -1);
+    }
+    return streak;
+  }
+
+  function recordDsaAttempt(problemId, rating) {
+    const prob = ALL_DSA.find((p) => p.id === problemId);
+    if (!prob) return;
+
+    const today = todayStr();
+    const prev = state.dsa.items[problemId] || { reps: 0, level: 0, note: "" };
+    let nextLevel = prev.level || 0;
+    let intervalDays = 1;
+
+    if (rating === "hard") {
+      // Struggled or peeked at hint -> rewrite tomorrow from scratch!
+      nextLevel = 0;
+      intervalDays = 1;
+    } else if (rating === "good") {
+      // Solved with effort -> revisit in 4 days (or 7d if already progressing)
+      nextLevel = Math.min(Math.max(nextLevel, 1), 2);
+      intervalDays = nextLevel === 1 ? 4 : 7;
+    } else if (rating === "easy") {
+      // Solved cold & clean -> step up spaced repetition interval
+      nextLevel = Math.min((prev.reps > 0 ? nextLevel + 1 : 2), COLD_INTERVALS.length);
+      intervalDays = COLD_INTERVALS[Math.min(nextLevel - 1, COLD_INTERVALS.length - 1)];
+    }
+
+    const nextReview = addDays(today, intervalDays);
+    state.dsa.items[problemId] = {
+      reps: (prev.reps || 0) + 1,
+      level: nextLevel,
+      lastSolved: today,
+      nextReview,
+      lastRating: rating,
+      note: prev.note || ""
+    };
+
+    state.dsa.dates[today] = (state.dsa.dates[today] || 0) + 1;
+    dsaFocusOverrideId = null;
+
+    saveState();
+    ensureActiveGroupsOpen();
+    renderAll();
+
+    if (activeModal && activeModal.kind === "dsa" && activeModal.id === problemId) {
+      renderDsaModal(problemId);
+    }
+
+    const label = rating === "hard"
+      ? `Logged! Rewrite #${prob.num} tomorrow (1d).`
+      : `Nice! #${prob.num} scheduled for rewrite in ${intervalDays} days (${nextReview}).`;
+    showToast(label);
+  }
+
+  function renderDsaStats() {
+    const total = ALL_DSA.length;
+    const solved = ALL_DSA.filter((p) => (getDsaRecord(p.id)?.reps || 0) > 0).length;
+    const due = getDsaDueList().length;
+    const mastered = ALL_DSA.filter((p) => getDsaStatus(p.id) === "mastered").length;
+    const doneToday = state.dsa.dates[todayStr()] || 0;
+    const streak = computeDsaStreak();
+    const pct = total ? Math.round((solved / total) * 100) : 0;
+
+    document.getElementById("dsaSolvedCount").textContent = `${solved} / ${total} solved`;
+    document.getElementById("dsaSolvedPct").textContent = `${pct}%`;
+    document.getElementById("dsaOverallBar").style.width = `${pct}%`;
+    document.getElementById("dsaStreakLabel").textContent = `${streak}-day streak`;
+
+    document.getElementById("dsaDueVal").textContent = String(due);
+    document.getElementById("dsaDueBar").style.width = `${total ? Math.min(100, Math.round((due / Math.max(1, solved)) * 100)) : 0}%`;
+
+    document.getElementById("dsaMasteredVal").textContent = `${mastered}/${total}`;
+    document.getElementById("dsaMasteredBar").style.width = `${total ? Math.round((mastered / total) * 100) : 0}%`;
+
+    document.getElementById("dsaTodayVal").textContent = String(doneToday);
+    document.getElementById("dsaTodayBar").style.width = `${Math.min(100, doneToday * 100)}%`;
+
+    // Update top tab badge (highlight due rewrites!)
+    const tabBadge = document.getElementById("tabDsaBadge");
+    if (due > 0) {
+      tabBadge.textContent = `${due} due`;
+      tabBadge.classList.add("has-due");
+    } else {
+      tabBadge.textContent = `${solved}/${total}`;
+      tabBadge.classList.remove("has-due");
+    }
+  }
+
+  function renderDsaTodayCard() {
+    const card = document.getElementById("dsaTodayCard");
+    const target = getTodayDsaTarget();
+    if (!target) return;
+
+    const p = target.problem;
+    const rec = getDsaRecord(p.id);
+    const today = todayStr();
+    const doneToday = state.dsa.dates[today] || 0;
+    const isRewrite = target.mode === "rewrite";
+    const dueList = getDsaDueList();
+    const nextNew = getDsaNextNew();
+
+    card.classList.toggle("is-rewrite", isRewrite);
+
+    const daysAgo = rec && rec.lastSolved ? daysBetween(rec.lastSolved, today) : null;
+    const tagText = isRewrite
+      ? `REWRITE FROM SCRATCH · ANTI-DECAY (${dueList.length} DUE)`
+      : (target.mode === "bonus"
+          ? `ALL 40 SOLVED · BONUS REWRITE`
+          : `TODAY'S NEW PROBLEM · #${p.globalIndex} OF ${ALL_DSA.length}`);
+
+    const bannerHtml = doneToday > 0
+      ? `<div class="today-banner">
+           <span>✓ Today's 20-min DSA goal hit (${doneToday} logged today) — keep pushing or stop here!</span>
+         </div>`
+      : "";
+
+    const rewriteContext = isRewrite
+      ? `Last solved <strong>${daysAgo === 0 ? "today" : (daysAgo === 1 ? "yesterday" : `${daysAgo} days ago`)}</strong> (${rec.reps} rep${rec.reps === 1 ? "" : "s"}). <strong>Don't look at your old submission!</strong> Clear the LeetCode editor and rewrite it cleanly from memory in 15–20 minutes.`
+      : `${escapeHtml(p.why)}`;
+
+    const diffBadge = p.difficulty === "Easy"
+      ? `<span class="badge badge-easy">Easy</span>`
+      : `<span class="badge badge-medium">Medium</span>`;
+
+    const switchBtn = isRewrite && nextNew
+      ? `<button class="btn btn-ghost btn-sm" type="button" id="dsaSwitchNewBtn">Do New Instead (#${nextNew.num})</button>`
+      : (!isRewrite && dueList.length > 0
+          ? `<button class="btn btn-ghost btn-sm" type="button" id="dsaSwitchDueBtn">Back to Due Rewrite (${dueList.length})</button>`
+          : "");
+
+    card.innerHTML = `
+      ${bannerHtml}
+      <div class="hero-eyebrow-row">
+        <span class="next-tag ${isRewrite ? "rewrite-tag" : ""}">${tagText}</span>
+        <span class="hero-step-meta">Pattern ${p.patternNumber}: ${escapeHtml(p.patternTitle)}</span>
+      </div>
+      <div class="badge-row">
+        ${diffBadge}
+        <span class="badge badge-time">LC #${p.num}</span>
+        <span class="badge badge-time">${escapeHtml(p.complexity)}</span>
+      </div>
+      <h2 class="hero-title">#${p.num} · ${escapeHtml(p.title)}</h2>
+      <p class="hero-intro">${rewriteContext}</p>
+
+      <details class="hint-box">
+        <summary>
+          <span>Stuck after 15 mins? Tap for 1-line Pattern Invariant Hint</span>
+          <span class="muted-hint">No code spoilers</span>
+        </summary>
+        <p>${escapeHtml(p.hint)}</p>
+      </details>
+
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="${escapeHtml(p.url)}" target="_blank" rel="noopener noreferrer">Open on LeetCode ↗</a>
+        <button class="btn btn-secondary" type="button" id="dsaOpenDetailBtn">Notes &amp; History</button>
+        ${switchBtn}
+      </div>
+
+      <div class="rating-section">
+        <div class="rating-label">Finished? Rate your recall to schedule the next rewrite:</div>
+        <div class="rating-grid">
+          <button class="rate-btn hard" type="button" data-dsa-rate="hard" data-dsa-id="${escapeHtml(p.id)}">
+            <strong>Need Rewrite</strong>
+            <span>Struggled / peeked → 1d</span>
+          </button>
+          <button class="rate-btn good" type="button" data-dsa-rate="good" data-dsa-id="${escapeHtml(p.id)}">
+            <strong>Solved w/ Effort</strong>
+            <span>Got it slowly → 4d</span>
+          </button>
+          <button class="rate-btn easy" type="button" data-dsa-rate="easy" data-dsa-id="${escapeHtml(p.id)}">
+            <strong>Solved Cold ✓</strong>
+            <span>Clean &amp; fast → 7d→30d</span>
+          </button>
+        </div>
+      </div>
+    `;
+
+    document.getElementById("dsaOpenDetailBtn")?.addEventListener("click", () => openDsaModal(p.id));
+    document.getElementById("dsaSwitchNewBtn")?.addEventListener("click", () => {
+      if (nextNew) {
+        dsaFocusOverrideId = nextNew.id;
+        renderDsaTodayCard();
+      }
+    });
+    document.getElementById("dsaSwitchDueBtn")?.addEventListener("click", () => {
+      dsaFocusOverrideId = null;
+      renderDsaTodayCard();
+    });
+    card.querySelectorAll("[data-dsa-rate]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        recordDsaAttempt(btn.getAttribute("data-dsa-id"), btn.getAttribute("data-dsa-rate"));
+      });
+    });
+  }
+
+  function dsaMatchesFilter(prob) {
+    const st = getDsaStatus(prob.id);
+    if (dsaFilter === "due" && st !== "due") return false;
+    if (dsaFilter === "unsolved" && st !== "unsolved") return false;
+    if (dsaFilter === "learning" && st !== "learning") return false;
+    if (dsaFilter === "mastered" && st !== "mastered") return false;
+
+    if (dsaSearch.trim()) {
+      const q = dsaSearch.trim().toLowerCase();
+      const hay = `#${prob.num} ${prob.title} ${prob.difficulty} ${prob.patternTitle} ${prob.why} ${prob.hint}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  }
+
+  function renderDsaPatterns() {
+    const container = document.getElementById("dsaPatternsContainer");
+    const target = getTodayDsaTarget();
+    const targetId = target ? target.problem.id : null;
+    const isFiltering = dsaFilter !== "all" || dsaSearch.trim().length > 0;
+    const today = todayStr();
+
+    let visibleCount = 0;
+    const htmlParts = [];
+
+    DSA_PATTERNS.forEach((pat) => {
+      const probs = ALL_DSA.filter((p) => p.patternId === pat.id);
+      const filtered = probs.filter(dsaMatchesFilter);
+      if (isFiltering && filtered.length === 0) return;
+
+      visibleCount++;
+      const solvedInPat = probs.filter((p) => (getDsaRecord(p.id)?.reps || 0) > 0).length;
+      const dueInPat = probs.filter((p) => getDsaStatus(p.id) === "due").length;
+      const pct = Math.round((solvedInPat / probs.length) * 100);
+      const isOpen = isFiltering || openPatterns.has(pat.id);
+      const isActivePat = target && target.problem.patternId === pat.id;
+
+      const rowsHtml = filtered.map((p) => {
+        const rec = getDsaRecord(p.id);
+        const st = getDsaStatus(p.id);
+        const isTarget = p.id === targetId;
+        const hasNote = Boolean((rec?.note || "").trim());
+
+        let dotClass = "";
+        let dotChar = "";
+        let statusBadge = "";
+        if (st === "mastered") {
+          dotClass = "mastered";
+          dotChar = "✓";
+          const daysLeft = daysBetween(today, rec.nextReview);
+          statusBadge = `<span class="badge badge-mastered">Mastered · next ${daysLeft}d</span>`;
+        } else if (st === "due") {
+          dotClass = "due";
+          dotChar = "↻";
+          statusBadge = `<span class="badge badge-due">Rewrite Due</span>`;
+        } else if (st === "learning") {
+          dotClass = "learning";
+          dotChar = String(rec.reps);
+          const daysLeft = daysBetween(today, rec.nextReview);
+          statusBadge = `<span class="badge badge-review">Rewrite in ${daysLeft}d</span>`;
+        }
+
+        const diffBadge = p.difficulty === "Easy"
+          ? `<span class="badge badge-easy">Easy</span>`
+          : `<span class="badge badge-medium">Medium</span>`;
+
+        return `
+          <div class="step-row ${isTarget ? "is-next" : ""}">
+            <button class="dsa-status-dot ${dotClass}" type="button" data-dsa-open="${escapeHtml(p.id)}" title="Open & rate ${escapeHtml(p.title)}">
+              ${dotChar}
+            </button>
+            <div class="step-main" data-dsa-open="${escapeHtml(p.id)}">
+              <div class="step-title-line">
+                <span class="step-code">#${p.num}</span>
+                <span class="step-title">${escapeHtml(p.title)}</span>
+              </div>
+              <div class="step-meta">
+                ${diffBadge}
+                ${statusBadge}
+                ${rec?.reps ? `<span class="badge badge-time">${rec.reps} rep${rec.reps === 1 ? "" : "s"}</span>` : ""}
+                ${hasNote ? `<span class="note-indicator">✎ Note</span>` : ""}
+              </div>
+            </div>
+            <a class="btn btn-ghost btn-sm step-open-btn" href="${escapeHtml(p.url)}" target="_blank" rel="noopener noreferrer">Solve ↗</a>
+          </div>
+        `;
+      }).join("");
+
+      htmlParts.push(`
+        <article class="module-card ${isOpen ? "open" : ""} ${isActivePat ? "is-active-module" : ""}">
+          <button class="module-header" type="button" data-dsa-toggle-pat="${escapeHtml(pat.id)}" aria-expanded="${isOpen}">
+            <div>
+              <div class="module-phase">Pattern ${pat.number} of ${DSA_PATTERNS.length}${dueInPat ? ` · ${dueInPat} due rewrite` : ""}</div>
+              <h3 class="module-title">${escapeHtml(pat.title)}</h3>
+              <p class="module-subtitle">${escapeHtml(pat.subtitle)}</p>
+            </div>
+            <div class="module-right">
+              <span class="module-count">${solvedInPat}/${probs.length}</span>
+              <span class="chevron" aria-hidden="true">▼</span>
+            </div>
+          </button>
+          <div class="module-progress-bar">
+            <div class="progress-fill" style="width: ${pct}%"></div>
+          </div>
+          ${isOpen ? `<div class="module-body">${rowsHtml}</div>` : ""}
+        </article>
+      `);
+    });
+
+    container.innerHTML = visibleCount === 0
+      ? `<div class="empty-state"><p><strong>No matching DSA problems.</strong></p><p>Try clearing your filter or search.</p></div>`
+      : htmlParts.join("");
+  }
+
+  // =========================================================================
+  // SHARED DETAIL MODAL (AI STEP OR DSA PROBLEM)
+  // =========================================================================
+  function openAiModal(stepId) {
+    activeModal = { kind: "ai", id: stepId };
+    renderAiModal(stepId);
     document.getElementById("stepModalBackdrop").classList.remove("hidden");
     document.body.style.overflow = "hidden";
   }
 
-  function closeStepModal() {
-    activeModalStepId = null;
+  function openDsaModal(problemId) {
+    activeModal = { kind: "dsa", id: problemId };
+    renderDsaModal(problemId);
+    document.getElementById("stepModalBackdrop").classList.remove("hidden");
+    document.body.style.overflow = "hidden";
+  }
+
+  function closeDetailModal() {
+    activeModal = null;
     document.getElementById("stepModalBackdrop").classList.add("hidden");
     document.body.style.overflow = "";
   }
 
-  function renderStepModal(stepId) {
+  function renderAiModal(stepId) {
     const idx = ALL_STEPS.findIndex((s) => s.id === stepId);
     if (idx === -1) return;
     const step = ALL_STEPS[idx];
@@ -492,7 +939,6 @@
       </button>
     `;
 
-    // Wire modal listeners
     const noteEl = document.getElementById("stepNoteInput");
     noteEl.addEventListener("input", () => {
       state.notes[step.id] = noteEl.value;
@@ -515,26 +961,152 @@
       const wasDone = isDone(step.id);
       toggleComplete(step.id, true);
       if (!wasDone && nextStep) {
-        renderStepModal(nextStep.id);
-        activeModalStepId = nextStep.id;
+        activeModal = { kind: "ai", id: nextStep.id };
+        renderAiModal(nextStep.id);
       }
     });
 
     if (prevStep) {
       document.getElementById("modalPrevBtn").addEventListener("click", () => {
-        activeModalStepId = prevStep.id;
-        renderStepModal(prevStep.id);
+        activeModal = { kind: "ai", id: prevStep.id };
+        renderAiModal(prevStep.id);
       });
     }
     if (nextStep) {
       document.getElementById("modalNextBtn").addEventListener("click", () => {
-        activeModalStepId = nextStep.id;
-        renderStepModal(nextStep.id);
+        activeModal = { kind: "ai", id: nextStep.id };
+        renderAiModal(nextStep.id);
       });
     }
   }
 
-  // Sync & Backup Modal
+  function renderDsaModal(problemId) {
+    const idx = ALL_DSA.findIndex((p) => p.id === problemId);
+    if (idx === -1) return;
+    const p = ALL_DSA[idx];
+    const rec = getDsaRecord(p.id);
+    const prevP = idx > 0 ? ALL_DSA[idx - 1] : null;
+    const nextP = idx < ALL_DSA.length - 1 ? ALL_DSA[idx + 1] : null;
+
+    const diffBadge = p.difficulty === "Easy"
+      ? `<span class="badge badge-easy">Easy</span>`
+      : `<span class="badge badge-medium">Medium</span>`;
+
+    document.getElementById("modalBadges").innerHTML = `
+      <span class="badge badge-time">Pattern ${p.patternNumber}: ${escapeHtml(p.patternTitle)}</span>
+      ${diffBadge}
+      <span class="badge badge-time">LC #${p.num}</span>
+      <span class="badge badge-time">${escapeHtml(p.complexity)}</span>
+    `;
+
+    const historyLine = rec && rec.reps
+      ? `<div class="focus-box">
+           <div class="focus-title">Spaced Repetition Status</div>
+           <p class="modal-desc" style="margin:0;">
+             Solved <strong>${rec.reps} time${rec.reps === 1 ? "" : "s"}</strong> · Last solved <strong>${escapeHtml(rec.lastSolved)}</strong> · Next scheduled rewrite: <strong>${escapeHtml(rec.nextReview)}</strong>
+           </p>
+         </div>`
+      : "";
+
+    document.getElementById("stepModalBody").innerHTML = `
+      <h2 class="modal-step-title" id="modalStepTitle">#${p.num} · ${escapeHtml(p.title)}</h2>
+      <p class="modal-desc">${escapeHtml(p.why)}</p>
+      ${historyLine}
+
+      <details class="hint-box">
+        <summary>
+          <span>Reveal 1-Line Pattern Invariant Hint</span>
+          <span class="muted-hint">Only after 15m solo try</span>
+        </summary>
+        <p>${escapeHtml(p.hint)}</p>
+      </details>
+
+      <div class="btn-row" style="margin-top: 0;">
+        <a class="btn btn-primary" href="${escapeHtml(p.url)}" target="_blank" rel="noopener noreferrer">Open #${p.num} on LeetCode ↗</a>
+        <button class="btn btn-secondary btn-sm" type="button" id="modalPinTodayBtn">Pin as Today's Workout</button>
+      </div>
+
+      <div class="rating-section">
+        <div class="rating-label">Log Solve / Rewrite From Scratch:</div>
+        <div class="rating-grid">
+          <button class="rate-btn hard" type="button" data-modal-rate="hard">
+            <strong>Need Rewrite</strong>
+            <span>Retry in 1d</span>
+          </button>
+          <button class="rate-btn good" type="button" data-modal-rate="good">
+            <strong>Solved w/ Effort</strong>
+            <span>Revisit in 4d</span>
+          </button>
+          <button class="rate-btn easy" type="button" data-modal-rate="easy">
+            <strong>Solved Cold ✓</strong>
+            <span>7d → 14d → 30d</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="section-block">
+        <label class="field-label" for="dsaNoteInput">My Pattern Takeaway &amp; Edge Cases (Auto-saved)</label>
+        <textarea id="dsaNoteInput" class="notes-textarea" rows="3" placeholder="Write the invariant or off-by-one trap you want to remember next time...">${escapeHtml(rec?.note || "")}</textarea>
+      </div>
+    `;
+
+    document.getElementById("stepModalFooter").innerHTML = `
+      <div class="btn-row" style="margin-top: 0;">
+        <button class="btn btn-ghost btn-sm" type="button" id="modalPrevBtn" ${prevP ? "" : "disabled"}>← Prev</button>
+        <button class="btn btn-ghost btn-sm" type="button" id="modalNextBtn" ${nextP ? "" : "disabled"}>Next →</button>
+      </div>
+      ${rec?.reps ? `<button class="btn btn-danger-outline btn-sm" type="button" id="dsaResetOneBtn">Clear Reps</button>` : `<span class="muted-hint">Rate above to log</span>`}
+    `;
+
+    document.querySelectorAll("[data-modal-rate]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        recordDsaAttempt(p.id, btn.getAttribute("data-modal-rate"));
+      });
+    });
+
+    document.getElementById("modalPinTodayBtn")?.addEventListener("click", () => {
+      dsaFocusOverrideId = p.id;
+      renderDsaTodayCard();
+      renderDsaPatterns();
+      closeDetailModal();
+      showToast(`Pinned #${p.num} to Today's Workout.`);
+    });
+
+    document.getElementById("dsaResetOneBtn")?.addEventListener("click", () => {
+      const note = state.dsa.items[p.id]?.note || "";
+      if (note) state.dsa.items[p.id] = { reps: 0, level: 0, note };
+      else delete state.dsa.items[p.id];
+      saveState();
+      renderAll();
+      renderDsaModal(p.id);
+      showToast(`Cleared reps for #${p.num}.`);
+    });
+
+    const noteEl = document.getElementById("dsaNoteInput");
+    noteEl.addEventListener("input", () => {
+      if (!state.dsa.items[p.id]) state.dsa.items[p.id] = { reps: 0, level: 0, note: "" };
+      state.dsa.items[p.id].note = noteEl.value;
+      saveState();
+      renderDsaPatterns();
+    });
+
+    if (prevP) {
+      document.getElementById("modalPrevBtn").addEventListener("click", () => {
+        activeModal = { kind: "dsa", id: prevP.id };
+        renderDsaModal(prevP.id);
+      });
+    }
+    if (nextP) {
+      document.getElementById("modalNextBtn").addEventListener("click", () => {
+        activeModal = { kind: "dsa", id: nextP.id };
+        renderDsaModal(nextP.id);
+      });
+    }
+  }
+
+  // =========================================================================
+  // SYNC & BACKUP (INCLUDES BOTH AI TRACK + DAILY DSA GYM!)
+  // =========================================================================
   function encodeSyncCode(obj) {
     const json = JSON.stringify(obj);
     const bytes = new TextEncoder().encode(json);
@@ -569,19 +1141,15 @@
 
   function applyImportedState(parsed) {
     if (!parsed || typeof parsed !== "object") throw new Error("Invalid backup object");
-    state = {
-      completed: parsed.completed && typeof parsed.completed === "object" ? parsed.completed : {},
-      checklists: parsed.checklists && typeof parsed.checklists === "object" ? parsed.checklists : {},
-      notes: parsed.notes && typeof parsed.notes === "object" ? parsed.notes : {}
-    };
+    state = normalizeState(parsed);
     saveState();
-    ensureActiveModuleOpen();
+    ensureActiveGroupsOpen();
     renderAll();
     closeSyncModal();
-    showToast("Progress restored successfully!");
+    showToast("Progress restored (AI Track + Daily DSA)!");
   }
 
-  // Theme handling
+  // Theme
   function applyTheme(theme) {
     document.documentElement.setAttribute("data-theme", theme);
     const meta = document.querySelector('meta[name="theme-color"]');
@@ -595,16 +1163,32 @@
     applyTheme(saved === "light" ? "light" : "dark");
   }
 
-  // Master Render
+  function updateFabVisibility() {
+    const fab = document.getElementById("jumpNextBtn");
+    const heroEl = activeTab === "dsa"
+      ? document.getElementById("dsaTodayCard")
+      : document.getElementById("nextUpCard");
+    if (!heroEl) return;
+    const rect = heroEl.getBoundingClientRect();
+    fab.textContent = activeTab === "dsa" ? "↑ Today's DSA" : "↑ Next Up";
+    fab.classList.toggle("hidden", rect.bottom > 80);
+  }
+
   function renderAll() {
     renderStats();
     renderHero();
     renderModules();
+    renderDsaStats();
+    renderDsaTodayCard();
+    renderDsaPatterns();
   }
 
-  // Global Event Wiring
   function bindEvents() {
-    // Module & Step delegation
+    // Primary Tabs
+    document.getElementById("tabAiBtn").addEventListener("click", () => setActiveTab("ai"));
+    document.getElementById("tabDsaBtn").addEventListener("click", () => setActiveTab("dsa"));
+
+    // AI Track delegation
     document.getElementById("modulesContainer").addEventListener("click", (e) => {
       const modBtn = e.target.closest('[data-action="toggle-module"]');
       if (modBtn) {
@@ -614,20 +1198,16 @@
         renderModules();
         return;
       }
-
       const toggleBtn = e.target.closest('[data-action="toggle"]');
       if (toggleBtn) {
         toggleComplete(toggleBtn.getAttribute("data-id"));
         return;
       }
-
       const openEl = e.target.closest('[data-action="open"]');
-      if (openEl) {
-        openStepModal(openEl.getAttribute("data-id"));
-      }
+      if (openEl) openAiModal(openEl.getAttribute("data-id"));
     });
 
-    // Filters
+    // AI Filters & Search
     document.getElementById("filterPills").addEventListener("click", (e) => {
       const btn = e.target.closest(".pill");
       if (!btn) return;
@@ -637,25 +1217,52 @@
       renderModules();
     });
 
-    // Search
     document.getElementById("searchInput").addEventListener("input", (e) => {
       searchQuery = e.target.value;
       renderModules();
     });
 
-    // Theme toggle
+    // DSA Patterns delegation
+    document.getElementById("dsaPatternsContainer").addEventListener("click", (e) => {
+      const patBtn = e.target.closest("[data-dsa-toggle-pat]");
+      if (patBtn) {
+        const patId = patBtn.getAttribute("data-dsa-toggle-pat");
+        if (openPatterns.has(patId)) openPatterns.delete(patId);
+        else openPatterns.add(patId);
+        renderDsaPatterns();
+        return;
+      }
+      const openBtn = e.target.closest("[data-dsa-open]");
+      if (openBtn) openDsaModal(openBtn.getAttribute("data-dsa-open"));
+    });
+
+    // DSA Filters & Search
+    document.getElementById("dsaFilterPills").addEventListener("click", (e) => {
+      const btn = e.target.closest(".pill");
+      if (!btn) return;
+      document.querySelectorAll("#dsaFilterPills .pill").forEach((p) => p.classList.remove("active"));
+      btn.classList.add("active");
+      dsaFilter = btn.getAttribute("data-dsa-filter");
+      renderDsaPatterns();
+    });
+
+    document.getElementById("dsaSearchInput").addEventListener("input", (e) => {
+      dsaSearch = e.target.value;
+      renderDsaPatterns();
+    });
+
+    // Theme
     document.getElementById("themeBtn").addEventListener("click", () => {
       const cur = document.documentElement.getAttribute("data-theme");
       applyTheme(cur === "dark" ? "light" : "dark");
     });
 
-    // Step modal close
-    document.getElementById("closeStepModal").addEventListener("click", closeStepModal);
+    // Modals
+    document.getElementById("closeStepModal").addEventListener("click", closeDetailModal);
     document.getElementById("stepModalBackdrop").addEventListener("click", (e) => {
-      if (e.target.id === "stepModalBackdrop") closeStepModal();
+      if (e.target.id === "stepModalBackdrop") closeDetailModal();
     });
 
-    // Sync modal
     document.getElementById("syncBtn").addEventListener("click", openSyncModal);
     document.getElementById("closeSyncModal").addEventListener("click", closeSyncModal);
     document.getElementById("syncModalBackdrop").addEventListener("click", (e) => {
@@ -679,7 +1286,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `ai-engineering-lab-progress-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `ai-engineering-lab-progress-${todayStr()}.json`;
       a.click();
       URL.revokeObjectURL(url);
       showToast("Backup JSON downloaded.");
@@ -710,39 +1317,35 @@
     });
 
     document.getElementById("resetProgressBtn").addEventListener("click", () => {
-      if (!confirm("Reset all completed steps, lab checklists, and notes on this device?")) return;
+      if (!confirm("Reset all AI Engineering and Daily DSA progress & notes on this device?")) return;
       state = defaultState();
       saveState();
       openModules.clear();
-      ensureActiveModuleOpen();
+      openPatterns.clear();
+      dsaFocusOverrideId = null;
+      ensureActiveGroupsOpen();
       renderAll();
       closeSyncModal();
-      showToast("Progress reset.");
+      showToast("All progress reset.");
     });
 
-    // Escape closes modals
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
-        if (activeModalStepId) closeStepModal();
+        if (activeModal) closeDetailModal();
         else closeSyncModal();
       }
     });
 
-    // Floating Jump-to-Next button
-    const fab = document.getElementById("jumpNextBtn");
-    const heroEl = document.getElementById("nextUpCard");
-    window.addEventListener("scroll", () => {
-      const rect = heroEl.getBoundingClientRect();
-      fab.classList.toggle("hidden", rect.bottom > 80);
-    }, { passive: true });
-    fab.addEventListener("click", () => {
+    window.addEventListener("scroll", updateFabVisibility, { passive: true });
+    document.getElementById("jumpNextBtn").addEventListener("click", () => {
       window.scrollTo({ top: 0, behavior: "smooth" });
     });
   }
 
   // Boot
   initTheme();
-  ensureActiveModuleOpen();
+  ensureActiveGroupsOpen();
   renderAll();
+  setActiveTab(activeTab);
   bindEvents();
 })();
