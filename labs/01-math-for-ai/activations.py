@@ -27,4 +27,10 @@ def softmax(
           np.exp so large logits like [1000.0, 1001.0, 999.0] never overflow.
         - Fully vectorized (no Python loops).
     """
-    raise NotImplementedError("Implement softmax in activations.py")
+    if temperature <= 0:
+        raise ValueError("Temperature must be > 0")
+    
+    scaled = logits / temperature
+    shifted = scaled - np.max(scaled, axis=axis, keepdims=True)
+    exps = np.exp(shifted)
+    return exps / np.sum(exps, axis=axis, keepdims=True)
