@@ -74,6 +74,18 @@ labs/01-math-for-ai/
 
 ---
 
+## Quick Start (Test-Driven Workflow)
+Activate `.venv` (or run directly with `.\.venv\Scripts\pytest`) and turn the tests green one bite at a time:
+```powershell
+.\.venv\Scripts\pytest labs/01-math-for-ai -k PartA
+.\.venv\Scripts\pytest labs/01-math-for-ai -k PartB
+.\.venv\Scripts\pytest labs/01-math-for-ai -k PartC
+.\.venv\Scripts\pytest labs/01-math-for-ai -k PartD
+.\.venv\Scripts\pytest labs/01-math-for-ai -v
+```
+
+---
+
 ## Acceptance Checklist
 - [ ] `pytest` passes all unit tests (shapes, overflow stability, zero-vector safety, uniform cross-entropy $\approx \ln(V)$).
 - [ ] `autograd.py` matches finite-difference numerical gradients within `1e-5` on a multi-branch expression where the same variable is reused (`x * x + x`).
