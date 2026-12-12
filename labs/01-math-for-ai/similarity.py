@@ -21,7 +21,16 @@ def cosine_similarity_matrix(corpus: np.ndarray, query: np.ndarray) -> np.ndarra
         - Handle zero-norm vectors safely: if a corpus row has norm 0 OR query
           has norm 0, its similarity must be 0.0 (never NaN or inf).
     """
-    raise NotImplementedError("Implement cosine_similarity_matrix in similarity.py")
+
+
+    if corpus.ndim != 2 or query.ndim != 1 or corpus.shape[1] != query.shape[0]:
+        raise ValueError("Invalid input")
+
+    dot_product = corpus @ query
+    c_norm, q_norm = np.linalg.norm(corpus, axis=1), np.linalg.norm(query)
+    denom = c_norm * q_norm
+    out = np.zeros_like(dot_product, dtype=float)
+    return np.divide(dot_product, denom, out=out, where=denom > 0)
 
 
 def top_k_indices(scores: np.ndarray, k: int) -> np.ndarray:
@@ -39,4 +48,8 @@ def top_k_indices(scores: np.ndarray, k: int) -> np.ndarray:
         - Raise ValueError if scores is not 1D.
         - Raise ValueError if k <= 0 or k > len(scores).
     """
-    raise NotImplementedError("Implement top_k_indices in similarity.py")
+    if scores.ndim != 1 or k <= 0 or k > len(scores):
+        raise ValueError
+
+    return np.argsort(scores)[::-1][:k]
+
