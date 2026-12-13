@@ -28,9 +28,12 @@ def softmax(
         - Fully vectorized (no Python loops).
     """
     if temperature <= 0:
-        raise ValueError("Temperature must be > 0")
+        raise ValueError
     
+    logits = np.asarray(logits)
     scaled = logits / temperature
+
     shifted = scaled - np.max(scaled, axis=axis, keepdims=True)
     exps = np.exp(shifted)
+
     return exps / np.sum(exps, axis=axis, keepdims=True)
