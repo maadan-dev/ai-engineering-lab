@@ -27,8 +27,8 @@ def softmax(
           np.exp so large logits like [1000.0, 1001.0, 999.0] never overflow.
         - Fully vectorized (no Python loops).
     """
-    if temperature <= 0:
-        raise ValueError
+    if not (temperature > 0):
+        raise ValueError("Temperature must be > 0")
     
     logits = np.asarray(logits)
     scaled = logits / temperature

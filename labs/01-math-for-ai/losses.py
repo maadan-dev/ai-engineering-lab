@@ -28,4 +28,31 @@ def cross_entropy_loss(
           wrong target 1 return ~2000.0 instead of inf or NaN.
         - Raise ValueError on mismatched shapes or out-of-range target indices.
     """
-    raise NotImplementedError("Implement cross_entropy_loss in losses.py")
+    logits = np.asarray(logits, dtype=float)
+    targets = np.asarray(target)
+
+    if logits.ndim == 1:
+        if targets.ndim != 0:
+            raise ValueError("1D logits need a single int target")
+        logits = logits[np.newaxis, :]   # (V,) -> (1, V)
+        targets = targets[np.newaxis]    # () -> (1,)
+    elif logits.ndim == 2:
+        if targets.ndim != 1 or targets.shape[0] != logits.shape[0]:
+            raise ValueError("targets must have shape (B,)")
+    else:
+        raise ValueError("logits must be 1D or 2D")
+
+    if not np.issubdtype(targets.dtype, np.integer):
+        raise ValueError("targets must be integers")
+    if np.any(targets < 0) or np.any(targets >= logits.shape[1]):
+        raise ValueError("target index out of range")
+
+    m = np.max(logits, axis=1, keepdims=True)
+    shifted = logits - m
+    rows = np.arange(len(targets))
+    log_sum = np.log(np.sum(np.exp(shifted), axis=1))
+    log_p_correct = shifted[rows, targets] - log_sum
+
+    return float(-np.mean(log_p_correct))
+
+

@@ -24,43 +24,92 @@ class Value:
     """
 
     def __init__(self, data: float, _children: tuple = (), _op: str = "") -> None:
-        raise NotImplementedError("Implement Value.__init__ in autograd.py")
+        self.data = float(data)
+        self.grad = 0.0
+        self._prev = set(_children)
+        self._backward = lambda: None
+        self._op = _op
 
     def __repr__(self) -> str:
         return f"Value(data={self.data}, grad={self.grad})"
 
     def __add__(self, other: "Value | int | float") -> "Value":
-        raise NotImplementedError("Implement Value.__add__ in autograd.py")
+        other = other if isinstance(other, Value) else Value(other)
+        out = Value(self.data + other.data, (self, other), "+")
+
+        def _backward():
+            self.grad += out.grad
+            other.grad += out.grad
+
+        out._backward = _backward
+        return out
 
     def __radd__(self, other: "int | float") -> "Value":
-        raise NotImplementedError("Implement Value.__radd__ in autograd.py")
+        return self.__add__(other)
 
     def __mul__(self, other: "Value | int | float") -> "Value":
-        raise NotImplementedError("Implement Value.__mul__ in autograd.py")
+        other = other if isinstance(other, Value) else Value(other)
+        out = Value(self.data * other.data, (self, other), "*")
+
+        def _backward():
+            self.grad += other.data * out.grad
+            other.grad += self.data * out.grad
+
+        out._backward = _backward
+        return out
 
     def __rmul__(self, other: "int | float") -> "Value":
-        raise NotImplementedError("Implement Value.__rmul__ in autograd.py")
+        return self.__mul__(other)
 
     def __pow__(self, other: int | float) -> "Value":
-        raise NotImplementedError("Implement Value.__pow__ in autograd.py")
+        assert isinstance(other, (int, float)), "only supports int/float powers"
+        out = Value(self.data ** other, (self,), f"**{other}")
+
+        def _backward():
+            self.grad += (other * self.data ** (other - 1)) * out.grad
+
+        out._backward = _backward
+        return out
+
 
     def __neg__(self) -> "Value":
-        raise NotImplementedError("Implement Value.__neg__ in autograd.py")
+        return self.__mul__(-1)
 
     def __sub__(self, other: "Value | int | float") -> "Value":
-        raise NotImplementedError("Implement Value.__sub__ in autograd.py")
+        return self + (-other)
 
     def __rsub__(self, other: "int | float") -> "Value":
-        raise NotImplementedError("Implement Value.__rsub__ in autograd.py")
+        return other + (-self)
 
     def __truediv__(self, other: "Value | int | float") -> "Value":
-        raise NotImplementedError("Implement Value.__truediv__ in autograd.py")
+        return self * (other ** -1)
 
     def __rtruediv__(self, other: "int | float") -> "Value":
-        raise NotImplementedError("Implement Value.__rtruediv__ in autograd.py")
+        return other * (self ** -1)
 
     def tanh(self) -> "Value":
-        raise NotImplementedError("Implement Value.tanh in autograd.py")
+        t = math.tanh(self.data)
+        out = Value(t, (self,), "tanh")
+
+        def _backward() -> None:
+            self.grad += (1.0 - t ** 2) * out.grad
+
+        out._backward = _backward
+        return out
 
     def backward(self) -> None:
-        raise NotImplementedError("Implement Value.backward in autograd.py")
+        topo: list[Value] = []
+        visited: set[Value] = set()
+
+        def build_topo(v: "Value") -> None:
+            if v not in visited:
+                visited.add(v)
+                for child in v._prev:
+                    build_topo(child)
+                topo.append(v)
+
+        build_topo(self)
+
+        self.grad = 1.0
+        for node in reversed(topo):
+            node._backward()
