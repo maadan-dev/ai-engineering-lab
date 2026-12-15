@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1120" />
+  <meta name="description" content="Interactive in-browser Math for AI Visual Playground: Cosine Similarity, Softmax +1000 stability, Cross-Entropy Log-Sum-Exp, and live XOR Neural Network autograd (tanh ON vs. OFF)." />
+  <title>Math for AI — Interactive Visual Playground</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f172a'/%3E%3Cpath d='M18 44L32 16l14 28h-7l-7-15-7 15h-7z' fill='%2338bdf8'/%3E%3Ccircle cx='32' cy='43' r='4' fill='%2334d399'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="playground.css" />
+</head>
+<body>
+  <!-- Sticky Top Bar -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand brand-link" href="index.html">
+        <div class="brand-mark" aria-hidden="true">AI</div>
+        <div>
+          <h1 class="brand-title">Math for AI Playground</h1>
+          <p class="brand-sub">Lab 01 Interactive Visualizer · Zero Backend</p>
+        </div>
+      </a>
+
+      <div class="topbar-actions">
+        <a class="playground-nav-btn" href="index.html" title="Back to Learning Tracker">
+          ← Tracker
+        </a>
+        <a class="icon-btn" href="https://github.com/maadan-dev/ai-engineering-lab/tree/main/labs/01-math-for-ai" target="_blank" rel="noopener noreferrer" title="View Lab 01 Code on GitHub" aria-label="View Lab 01 Code on GitHub">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.19-3.08-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.79 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.26 5.67.41.36.78 1.07.78 2.15 0 1.55-.01 2.8-.01 3.18 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
+        </a>
+        <button class="icon-btn" id="pgThemeBtn" type="button" title="Toggle Dark/Light Mode" aria-label="Toggle Theme">
+          <svg id="pgThemeIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content pg-main">
+    <!-- Intro Strip -->
+    <section class="pg-intro">
+      <div class="pg-eyebrow">Interactive Companion to Lab 01 · Pure Browser Math</div>
+      <h2 class="pg-headline">See the Math Behind LLMs &amp; Neural Networks Move Live</h2>
+      <p class="pg-sub">Drag vectors, detonate a <code>+1000</code> softmax overflow, test Log-Sum-Exp underflow protection, and train a real pure-JS <code>Value</code> autograd XOR network live with <code>tanh()</code> toggled ON vs. OFF.</p>
+    </section>
+
+    <!-- 4-Lab Module Switcher -->
+    <nav class="pg-tabs" role="tablist" aria-label="Math Playground Modules">
+      <button class="pg-tab active" data-pg-tab="xor" type="button" role="tab" aria-selected="true">
+        <span class="pg-tab-num">04</span>
+        <span>XOR Autograd</span>
+      </button>
+      <button class="pg-tab" data-pg-tab="cosine" type="button" role="tab" aria-selected="false">
+        <span class="pg-tab-num">01</span>
+        <span>Cosine Sim</span>
+      </button>
+      <button class="pg-tab" data-pg-tab="softmax" type="button" role="tab" aria-selected="false">
+        <span class="pg-tab-num">02</span>
+        <span>Softmax +1000</span>
+      </button>
+      <button class="pg-tab" data-pg-tab="ce" type="button" role="tab" aria-selected="false">
+        <span class="pg-tab-num">03</span>
+        <span>Cross-Entropy</span>
+      </button>
+    </nav>
+
+    <!-- =================================================================== -->
+    <!-- PANEL 1 (DEFAULT): LIVE XOR NEURAL NETWORK (tanh ON vs OFF)         -->
+    <!-- =================================================================== -->
+    <section class="pg-panel" id="panel-xor">
+      <div class="pg-card">
+        <div class="pg-card-head">
+          <div>
+            <div class="pg-badge-row">
+              <span class="badge badge-build">Autograd Engine</span>
+              <span class="badge badge-time">2 → 4 → 1 MLP</span>
+            </div>
+            <h3 class="pg-card-title">Live XOR Neural Network: Why <code>tanh()</code> Matters</h3>
+            <p class="pg-card-desc">A real scalar <code>Value</code> autograd engine (the JS twin of your <code>autograd.py</code>) training on XOR. Flip <strong>tanh() OFF</strong> to watch the network collapse into a single straight line and freeze near <code>loss = 4.000</code>!</p>
+          </div>
+        </div>
+
+        <!-- Big tanh ON/OFF Toggle + Training Controls -->
+        <div class="xor-toolbar">
+          <div class="tanh-toggle-wrap" role="group" aria-label="Activation Function Toggle">
+            <button class="tanh-pill active" id="xorTanhOnBtn" type="button">
+              <strong>tanh() ON</strong>
+              <span>Non-linear · Solves XOR</span>
+            </button>
+            <button class="tanh-pill" id="xorTanhOffBtn" type="button">
+              <strong>tanh() OFF</strong>
+              <span>Linear Collapse · Stuck at 4.0</span>
+            </button>
+          </div>
+
+          <div class="xor-actions">
+            <button class="btn btn-primary" id="xorTrainBtn" type="button">▶ Train Live</button>
+            <button class="btn btn-secondary" id="xorStepBtn" type="button">Step +1</button>
+            <button class="btn btn-ghost" id="xorResetBtn" type="button">Reset</button>
+          </div>
+        </div>
+
+        <!-- Learning Rate + Epoch Readout -->
+        <div class="xor-sliders-row">
+          <label class="slider-control">
+            <div class="slider-top">
+              <span>Learning Rate (<code>lr</code>)</span>
+              <strong class="mono" id="xorLrVal">0.12</strong>
+            </div>
+            <input type="range" id="xorLrSlider" min="0.02" max="0.30" step="0.01" value="0.12" />
+          </label>
+
+          <div class="xor-metrics-strip">
+            <div class="mini-stat">
+              <span>Epoch</span>
+              <strong class="mono" id="xorEpochVal">0</strong>
+            </div>
+            <div class="mini-stat">
+              <span>Squared Loss</span>
+              <strong class="mono" id="xorLossVal">—</strong>
+            </div>
+            <div class="mini-stat">
+              <span>Accuracy</span>
+              <strong class="mono" id="xorAccVal">—</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Diagnosis Callout -->
+        <div class="pg-callout" id="xorDiagnosis">
+          Press <strong>▶ Train Live</strong> to watch backprop bend the 2D decision boundary around XOR!
+        </div>
+
+        <!-- Dual Visual Grid: Decision Boundary + Loss Curve & Prediction Table -->
+        <div class="pg-two-col">
+          <div class="canvas-card">
+            <div class="canvas-label">
+              <span>2D Decision Boundary (<code>x₁, x₂ ∈ [-1.5, 1.5]</code>)</span>
+              <span class="legend-inline">
+                <i class="swatch pos"></i>+1
+                <i class="swatch neg"></i>-1
+              </span>
+            </div>
+            <canvas id="xorBoundaryCanvas" width="360" height="360" aria-label="XOR 2D Decision Boundary Heatmap"></canvas>
+          </div>
+
+          <div class="xor-right-col">
+            <div class="canvas-card">
+              <div class="canvas-label">
+                <span>Training Loss Curve</span>
+                <span class="mono muted-sm">Target &lt; 0.05</span>
+              </div>
+              <canvas id="xorLossCanvas" width="360" height="170" aria-label="XOR Training Loss Curve"></canvas>
+            </div>
+
+            <div class="table-card">
+              <div class="canvas-label">
+                <span>Live 4-Corner Predictions</span>
+                <span class="mono muted-sm">4×(ŷ − y)²</span>
+              </div>
+              <table class="pg-table" id="xorPredTable">
+                <thead>
+                  <tr>
+                    <th>Input (x₁, x₂)</th>
+                    <th>Target</th>
+                    <th>Pred ŷ</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- PANEL 2: COSINE SIMILARITY & MATRIX RETRIEVAL                       -->
+    <!-- =================================================================== -->
+    <section class="pg-panel hidden" id="panel-cosine">
+      <div class="pg-card">
+        <div class="pg-card-head">
+          <div>
+            <div class="pg-badge-row">
+              <span class="badge badge-platform">Vector Retrieval</span>
+              <span class="badge badge-time">(5, 2) @ (2,) → (5,)</span>
+            </div>
+            <h3 class="pg-card-title">Cosine Similarity vs. Dot Product (Scale Invariance)</h3>
+            <p class="pg-card-desc">Drag anywhere on the 2D vector plane (or slide Angle &amp; Length). Notice how stretching <strong>Query Length</strong> changes raw Dot Products dramatically while <strong>Cosine Similarity</strong> and Top-K rank stay completely frozen!</p>
+          </div>
+        </div>
+
+        <div class="pg-two-col">
+          <div class="canvas-card">
+            <div class="canvas-label">
+              <span>Interactive 2D Embedding Plane</span>
+              <span class="muted-sm">Click or drag to steer Query q</span>
+            </div>
+            <canvas id="cosCanvas" width="360" height="360" aria-label="2D Cosine Similarity Vector Plane"></canvas>
+
+            <div class="controls-stack">
+              <label class="slider-control">
+                <div class="slider-top">
+                  <span>Query Angle (<code>θ</code>)</span>
+                  <strong class="mono" id="cosAngleVal">35°</strong>
+                </div>
+                <input type="range" id="cosAngleSlider" min="-180" max="180" step="1" value="35" />
+              </label>
+
+              <label class="slider-control">
+                <div class="slider-top">
+                  <span>Query Magnitude (<code>‖q‖</code> — Test Scale Invariance!)</span>
+                  <strong class="mono" id="cosMagVal">1.00×</strong>
+                </div>
+                <input type="range" id="cosMagSlider" min="0.25" max="2.50" step="0.05" value="1.00" />
+              </label>
+            </div>
+          </div>
+
+          <div class="cos-right-col">
+            <div class="pg-callout info">
+              <strong>Query Vector:</strong> <code id="cosQueryVec">q = [0.82, 0.57]</code> · <code>‖q‖ = <span id="cosQueryNorm">1.00</span></code><br />
+              <span class="muted-sm">Matrix op: <code>docs (5, 2) @ q (2,) → scores (5,)</code> divided by <code>‖d‖·‖q‖</code></span>
+            </div>
+
+            <div class="table-card">
+              <div class="canvas-label">
+                <span>Live Top-K Ranked Documents</span>
+                <span class="mono muted-sm">Sorted by cos(θ)</span>
+              </div>
+              <div id="cosRankList" class="rank-list"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- PANEL 3: SOFTMAX, TEMPERATURE & +1000 STABILITY                     -->
+    <!-- =================================================================== -->
+    <section class="pg-panel hidden" id="panel-softmax">
+      <div class="pg-card">
+        <div class="pg-card-head">
+          <div>
+            <div class="pg-badge-row">
+              <span class="badge badge-cert">Numerical Stability</span>
+              <span class="badge badge-time">exp(z − max(z))</span>
+            </div>
+            <h3 class="pg-card-title">Softmax, Temperature &amp; The <code>+1000</code> Overflow Trap</h3>
+            <p class="pg-card-desc">Adjust next-token logits and temperature <code>T</code>, then trigger the <strong>+1000 Shift</strong> to watch naive <code>exp(z)</code> explode to <code>Infinity / NaN</code> while max-shifted softmax stays mathematically identical!</p>
+          </div>
+        </div>
+
+        <div class="preset-row">
+          <button class="btn btn-secondary btn-sm" id="smPresetNormal" type="button">Balanced Logits</button>
+          <button class="btn btn-secondary btn-sm" id="smPresetSharp" type="button">Cold T=0.35 (Greedy)</button>
+          <button class="btn btn-secondary btn-sm" id="smPresetFlat" type="button">Hot T=2.2 (Creative)</button>
+          <button class="btn btn-danger-outline btn-sm" id="smShiftToggleBtn" type="button">⚡ +1000 Shift: OFF</button>
+        </div>
+
+        <div class="pg-two-col">
+          <div class="controls-card">
+            <label class="slider-control">
+              <div class="slider-top">
+                <span>Temperature (<code>T</code>)</span>
+                <strong class="mono" id="smTempVal">1.00</strong>
+              </div>
+              <input type="range" id="smTempSlider" min="0.15" max="3.00" step="0.05" value="1.00" />
+            </label>
+
+            <div class="logit-sliders" id="smLogitSliders"></div>
+
+            <div class="pg-callout info mono-formula" id="smFormulaBox"></div>
+          </div>
+
+          <div class="softmax-results">
+            <div class="compare-grid">
+              <div class="compare-box" id="smNaiveBox">
+                <div class="compare-title">Naive <code>exp(z / T)</code></div>
+                <div class="compare-body mono" id="smNaiveOut"></div>
+              </div>
+              <div class="compare-box safe" id="smStableBox">
+                <div class="compare-title">Stable <code>exp((z − m) / T)</code></div>
+                <div class="compare-body mono" id="smStableOut"></div>
+              </div>
+            </div>
+
+            <div class="table-card">
+              <div class="canvas-label">
+                <span>Output Probability Distribution</span>
+                <span class="mono muted-sm" id="smSumLabel">Sum = 1.0000</span>
+              </div>
+              <div id="smBars" class="prob-bars"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- PANEL 4: CROSS-ENTROPY & LOG-SUM-EXP                                -->
+    <!-- =================================================================== -->
+    <section class="pg-panel hidden" id="panel-ce">
+      <div class="pg-card">
+        <div class="pg-card-head">
+          <div>
+            <div class="pg-badge-row">
+              <span class="badge badge-cert">LLM Training Loss</span>
+              <span class="badge badge-time">Log-Sum-Exp</span>
+            </div>
+            <h3 class="pg-card-title">Cross-Entropy Loss &amp; The <code>-ln(0) = ∞</code> Underflow Trap</h3>
+            <p class="pg-card-desc">See how cross-entropy punishes confident mistakes along <code>-ln(p)</code> — and trigger the extreme <strong>Confidently Wrong</strong> preset to see why real frameworks never call <code>-log(softmax(z))</code> directly.</p>
+          </div>
+        </div>
+
+        <div class="preset-row">
+          <button class="btn btn-secondary btn-sm" id="cePresetUniform" type="button">Uniform Guess → ln(4) = 1.386</button>
+          <button class="btn btn-secondary btn-sm" id="cePresetRight" type="button">Confidently Right</button>
+          <button class="btn btn-danger-outline btn-sm" id="cePresetBomb" type="button">💥 Confidently Wrong [1000, -1000]</button>
+        </div>
+
+        <div class="pg-two-col">
+          <div class="controls-card">
+            <div class="target-selector">
+              <span class="field-label">Ground-Truth Correct Class (<code>y</code>)</span>
+              <div class="target-pills" id="ceTargetPills"></div>
+            </div>
+
+            <div class="logit-sliders" id="ceLogitSliders"></div>
+
+            <div class="compare-grid">
+              <div class="compare-box" id="ceNaiveBox">
+                <div class="compare-title">Naive <code>-ln(softmax(z)[y])</code></div>
+                <div class="compare-big mono" id="ceNaiveLoss">—</div>
+                <div class="muted-sm mono" id="ceNaiveDetail"></div>
+              </div>
+              <div class="compare-box safe">
+                <div class="compare-title">Stable Log-Sum-Exp</div>
+                <div class="compare-big mono" id="ceStableLoss">—</div>
+                <div class="muted-sm mono" id="ceStableDetail"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="canvas-card">
+            <div class="canvas-label">
+              <span>Penalty Curve: <code>L = -ln(p_correct)</code></span>
+              <span class="mono muted-sm" id="ceProbReadout">p_y = 0.2500</span>
+            </div>
+            <canvas id="ceCurveCanvas" width="380" height="270" aria-label="Negative Log Likelihood Curve"></canvas>
+            <div class="pg-callout info" id="ceInsightBox"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer container">
+    <p>100% client-side in-browser math · Zero API keys · Companion to <a href="index.html">AI Engineering Lab Tracker</a> &amp; <a href="https://github.com/maadan-dev/ai-engineering-lab/tree/main/labs/01-math-for-ai" target="_blank" rel="noopener noreferrer">Lab 01</a>.</p>
+  </footer>
+
+  <script src="playground.js"></script>
+</body>
+</html>

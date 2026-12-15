@@ -582,6 +582,9 @@
     document.getElementById("dsaTodayVal").textContent = String(doneToday);
     document.getElementById("dsaTodayBar").style.width = `${Math.min(100, doneToday * 100)}%`;
 
+    const allPill = document.getElementById("dsaAllFilterPill");
+    if (allPill) allPill.textContent = `All (${total})`;
+
     // Update top tab badge (highlight due rewrites!)
     const tabBadge = document.getElementById("tabDsaBadge");
     if (due > 0) {
@@ -612,7 +615,7 @@
     const tagText = isRewrite
       ? `REWRITE FROM SCRATCH · ANTI-DECAY (${dueList.length} DUE)`
       : (target.mode === "bonus"
-          ? `ALL 40 SOLVED · BONUS REWRITE`
+          ? `ALL ${ALL_DSA.length} SOLVED · BONUS REWRITE`
           : `TODAY'S NEW PROBLEM · #${p.globalIndex} OF ${ALL_DSA.length}`);
 
     const bannerHtml = doneToday > 0
@@ -804,7 +807,7 @@
           <div class="module-progress-bar">
             <div class="progress-fill" style="width: ${pct}%"></div>
           </div>
-          ${isOpen ? `<div class="module-body">${rowsHtml}</div>` : ""}
+          ${isOpen ? `<div class="module-body">${pat.mentalModel ? `<div class="pattern-mental-model"><strong>Mental Model:</strong> ${escapeHtml(pat.mentalModel)}</div>` : ""}${rowsHtml}</div>` : ""}
         </article>
       `);
     });
