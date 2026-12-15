@@ -1,0 +1,7 @@
+numpy>=1.26,<3
+pytest>=8.0
+rank-bm25>=0.2.2
+# Install these when running full dense + cross-encoder benchmarks:
+# sentence-transformers>=3.0
+# qdrant-client>=1.11
+# faiss-cpu>=1.8
