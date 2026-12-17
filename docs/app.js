@@ -7,6 +7,9 @@
   };
   const THEME_KEY = "ai_engineering_lab_theme_v1";
   const TAB_KEY = "ai_engineering_lab_active_tab_v1";
+  const CLOUD_SYNC_KEY = "ai_engineering_lab_cloud_sync_v1";
+  const GIST_FILENAME = "ai-engineering-lab-progress.json";
+  const GIST_DESCRIPTION = "AI Engineering Lab — Auto-Sync Progress (private)";
 
   // Flatten AI curriculum steps
   const ALL_STEPS = [];
@@ -70,15 +73,22 @@
   // State (backwards-compatible with existing AI-only progress)
   const defaultState = () => ({
     completed: {},       // { stepId: ISOString }
+    tombstones: {},      // { stepId: ISOString } (tracks explicit unchecks for multi-device sync)
     checklists: {},      // { stepId: { idx: true } }
     notes: {},           // { stepId: string }
     dsa: {
       items: {},         // { lcId: { reps, level, lastSolved, nextReview, lastRating, note } }
       dates: {}          // { "YYYY-MM-DD": count }
-    }
+    },
+    updatedAt: null
   });
 
   let state = loadState();
+  let cloudConfig = loadCloudConfig();
+  let cloudSyncState = { status: cloudConfig.token ? "idle" : "off", message: "" };
+  let cloudPushTimer = null;
+  let lastCloudPullMs = 0;
+  let cloudInFlight = false;
   let activeTab = loadActiveTab();
   let activeFilter = "all";
   let searchQuery = "";
@@ -107,20 +117,28 @@
     if (!parsed || typeof parsed !== "object") return base;
     return {
       completed: parsed.completed && typeof parsed.completed === "object" ? parsed.completed : {},
+      tombstones: parsed.tombstones && typeof parsed.tombstones === "object" ? parsed.tombstones : {},
       checklists: parsed.checklists && typeof parsed.checklists === "object" ? parsed.checklists : {},
       notes: parsed.notes && typeof parsed.notes === "object" ? parsed.notes : {},
       dsa: {
         items: parsed.dsa && parsed.dsa.items && typeof parsed.dsa.items === "object" ? parsed.dsa.items : {},
         dates: parsed.dsa && parsed.dsa.dates && typeof parsed.dsa.dates === "object" ? parsed.dsa.dates : {}
-      }
+      },
+      updatedAt: typeof parsed.updatedAt === "string" ? parsed.updatedAt : null
     };
   }
 
-  function saveState() {
+  function saveState(opts = {}) {
+    if (!opts.preserveTimestamp) {
+      state.updatedAt = new Date().toISOString();
+    }
     try {
       localStorage.setItem(CONFIG.storageKey, JSON.stringify(state));
     } catch {
       showToast("Could not save to browser storage.");
+    }
+    if (!opts.skipCloudPush && cloudConfig.token) {
+      scheduleCloudPush();
     }
   }
 
@@ -422,9 +440,11 @@
 
     if (state.completed[stepId]) {
       delete state.completed[stepId];
+      state.tombstones[stepId] = new Date().toISOString();
       showToast(`Marked ${step.code} as remaining.`);
     } else {
       state.completed[stepId] = new Date().toISOString();
+      delete state.tombstones[stepId];
       const upcoming = getNextStep();
       if (upcoming) {
         openModules.add(upcoming.moduleId);
@@ -1108,6 +1128,342 @@
   }
 
   // =========================================================================
+  // AUTO-SYNC VIA PRIVATE GITHUB GIST (ZERO BACKEND, ₦0 FOREVER)
+  // =========================================================================
+  function loadCloudConfig() {
+    try {
+      const raw = localStorage.getItem(CLOUD_SYNC_KEY);
+      if (!raw) return { token: "", gistId: "", lastSyncedAt: null };
+      const parsed = JSON.parse(raw);
+      return {
+        token: typeof parsed.token === "string" ? parsed.token.trim() : "",
+        gistId: typeof parsed.gistId === "string" ? parsed.gistId.trim() : "",
+        lastSyncedAt: typeof parsed.lastSyncedAt === "string" ? parsed.lastSyncedAt : null
+      };
+    } catch {
+      return { token: "", gistId: "", lastSyncedAt: null };
+    }
+  }
+
+  function saveCloudConfig() {
+    try {
+      localStorage.setItem(CLOUD_SYNC_KEY, JSON.stringify(cloudConfig));
+    } catch {}
+  }
+
+  function setCloudStatus(status, message = "") {
+    cloudSyncState = { status, message };
+    renderCloudSyncUI();
+  }
+
+  function formatRelativeTime(iso) {
+    if (!iso) return "never";
+    const diffSec = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
+    if (diffSec < 10) return "just now";
+    if (diffSec < 60) return `${diffSec}s ago`;
+    const mins = Math.round(diffSec / 60);
+    if (mins < 60) return `${mins}m ago`;
+    const hrs = Math.round(mins / 60);
+    if (hrs < 24) return `${hrs}h ago`;
+    return iso.slice(0, 10);
+  }
+
+  function renderCloudSyncUI() {
+    const dot = document.getElementById("syncStatusDot");
+    const pill = document.getElementById("cloudSyncStatusPill");
+    const setupArea = document.getElementById("cloudSyncSetupArea");
+    const connArea = document.getElementById("cloudSyncConnectedArea");
+    const meta = document.getElementById("cloudSyncMeta");
+    const viewLink = document.getElementById("viewGistLink");
+
+    const connected = Boolean(cloudConfig.token);
+    if (dot) {
+      dot.classList.toggle("hidden", !connected);
+      dot.classList.toggle("syncing", cloudSyncState.status === "syncing");
+      dot.classList.toggle("error", cloudSyncState.status === "error");
+    }
+
+    if (setupArea) setupArea.classList.toggle("hidden", connected);
+    if (connArea) connArea.classList.toggle("hidden", !connected);
+
+    if (pill) {
+      pill.classList.remove("synced", "syncing", "error");
+      if (!connected) {
+        pill.textContent = "Off";
+      } else if (cloudSyncState.status === "syncing") {
+        pill.textContent = "Syncing…";
+        pill.classList.add("syncing");
+      } else if (cloudSyncState.status === "error") {
+        pill.textContent = "Error";
+        pill.classList.add("error");
+      } else {
+        pill.textContent = "Auto-Sync On";
+        pill.classList.add("synced");
+      }
+    }
+
+    if (meta && connected) {
+      if (cloudSyncState.status === "error" && cloudSyncState.message) {
+        meta.textContent = `Sync error: ${cloudSyncState.message}`;
+      } else {
+        const last = cloudConfig.lastSyncedAt ? formatRelativeTime(cloudConfig.lastSyncedAt) : "not yet";
+        const gistTag = cloudConfig.gistId ? `Gist ${cloudConfig.gistId.slice(0, 8)}…` : "locating Gist…";
+        meta.textContent = `Connected (${gistTag}) · Last synced: ${last}`;
+      }
+    }
+
+    if (viewLink) {
+      if (cloudConfig.gistId) {
+        viewLink.href = `https://gist.github.com/${cloudConfig.gistId}`;
+        viewLink.classList.remove("hidden");
+      } else {
+        viewLink.classList.add("hidden");
+      }
+    }
+  }
+
+  function mergeStates(localRaw, remoteRaw) {
+    const loc = normalizeState(localRaw);
+    const rem = normalizeState(remoteRaw);
+    const locTime = loc.updatedAt ? new Date(loc.updatedAt).getTime() : 0;
+    const remTime = rem.updatedAt ? new Date(rem.updatedAt).getTime() : 0;
+    const preferRemote = remTime >= locTime;
+
+    // 1. Merge completed + tombstones (newest per-step action wins)
+    const completed = {};
+    const tombstones = {};
+    const allStepIds = new Set([
+      ...Object.keys(loc.completed),
+      ...Object.keys(rem.completed),
+      ...Object.keys(loc.tombstones),
+      ...Object.keys(rem.tombstones)
+    ]);
+    allStepIds.forEach((id) => {
+      const cTimes = [loc.completed[id], rem.completed[id]].filter(Boolean).sort();
+      const tTimes = [loc.tombstones[id], rem.tombstones[id]].filter(Boolean).sort();
+      const latestComp = cTimes.length ? cTimes[cTimes.length - 1] : null;
+      const latestTomb = tTimes.length ? tTimes[tTimes.length - 1] : null;
+      if (latestComp && (!latestTomb || latestComp >= latestTomb)) {
+        completed[id] = latestComp;
+      } else if (latestTomb) {
+        tombstones[id] = latestTomb;
+      }
+    });
+
+    // 2. Merge checklists (union of checked items; prefer newer state if cleared)
+    const checklists = {};
+    const allChecklistIds = new Set([...Object.keys(loc.checklists), ...Object.keys(rem.checklists)]);
+    allChecklistIds.forEach((id) => {
+      const merged = { ...(loc.checklists[id] || {}), ...(rem.checklists[id] || {}) };
+      if (Object.keys(merged).length) checklists[id] = merged;
+    });
+
+    // 3. Merge notes (prefer non-empty; when both exist, prefer newer updatedAt side)
+    const notes = {};
+    const allNoteIds = new Set([...Object.keys(loc.notes), ...Object.keys(rem.notes)]);
+    allNoteIds.forEach((id) => {
+      const ln = (loc.notes[id] || "").trim();
+      const rn = (rem.notes[id] || "").trim();
+      if (ln && rn) notes[id] = preferRemote ? rem.notes[id] : loc.notes[id];
+      else if (rn) notes[id] = rem.notes[id];
+      else if (ln) notes[id] = loc.notes[id];
+    });
+
+    // 4. Merge DSA items (higher reps wins; on tie, newer lastSolved wins; preserve note)
+    const dsaItems = {};
+    const allDsaIds = new Set([...Object.keys(loc.dsa.items), ...Object.keys(rem.dsa.items)]);
+    allDsaIds.forEach((id) => {
+      const a = loc.dsa.items[id];
+      const b = rem.dsa.items[id];
+      if (a && !b) { dsaItems[id] = { ...a }; return; }
+      if (b && !a) { dsaItems[id] = { ...b }; return; }
+      let winner = a;
+      if ((b.reps || 0) > (a.reps || 0)) winner = b;
+      else if ((b.reps || 0) === (a.reps || 0) && String(b.lastSolved || "") > String(a.lastSolved || "")) winner = b;
+      const note = (preferRemote ? b.note : a.note) || a.note || b.note || "";
+      dsaItems[id] = { ...winner, note };
+    });
+
+    // 5. Merge DSA daily counts (max per day so streak never drops)
+    const dsaDates = {};
+    const allDates = new Set([...Object.keys(loc.dsa.dates), ...Object.keys(rem.dsa.dates)]);
+    allDates.forEach((d) => {
+      dsaDates[d] = Math.max(Number(loc.dsa.dates[d] || 0), Number(rem.dsa.dates[d] || 0));
+    });
+
+    return {
+      completed,
+      tombstones,
+      checklists,
+      notes,
+      dsa: { items: dsaItems, dates: dsaDates },
+      updatedAt: new Date(Math.max(locTime, remTime, Date.now())).toISOString()
+    };
+  }
+
+  async function githubApi(url, options = {}) {
+    const res = await fetch(url, {
+      ...options,
+      headers: {
+        "Accept": "application/vnd.github+json",
+        "Authorization": `Bearer ${cloudConfig.token}`,
+        "X-GitHub-Api-Version": "2022-11-28",
+        ...(options.headers || {})
+      }
+    });
+    if (!res.ok) {
+      let errText = `HTTP ${res.status}`;
+      try {
+        const body = await res.json();
+        if (body && body.message) errText = body.message;
+      } catch {}
+      throw new Error(errText);
+    }
+    return res.json();
+  }
+
+  async function findOrCreateSyncGist() {
+    // 1. If we already saved a gistId, try fetching it directly
+    if (cloudConfig.gistId) {
+      try {
+        const existing = await githubApi(`https://api.github.com/gists/${cloudConfig.gistId}`);
+        if (existing && existing.files && existing.files[GIST_FILENAME]) {
+          return existing;
+        }
+      } catch {
+        cloudConfig.gistId = "";
+      }
+    }
+
+    // 2. Auto-discover an existing sync gist on this GitHub account
+    const list = await githubApi("https://api.github.com/gists?per_page=100");
+    if (Array.isArray(list)) {
+      const found = list.find((g) => g.files && g.files[GIST_FILENAME]);
+      if (found) {
+        cloudConfig.gistId = found.id;
+        saveCloudConfig();
+        return await githubApi(`https://api.github.com/gists/${found.id}`);
+      }
+    }
+
+    // 3. Create a brand-new private (secret) Gist initialized with current state
+    const created = await githubApi("https://api.github.com/gists", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        description: GIST_DESCRIPTION,
+        public: false,
+        files: {
+          [GIST_FILENAME]: { content: JSON.stringify(state, null, 2) }
+        }
+      })
+    });
+    cloudConfig.gistId = created.id;
+    cloudConfig.lastSyncedAt = new Date().toISOString();
+    saveCloudConfig();
+    return created;
+  }
+
+  async function cloudPush(silent = true) {
+    if (!cloudConfig.token || cloudInFlight) return;
+    cloudInFlight = true;
+    setCloudStatus("syncing");
+    try {
+      if (!cloudConfig.gistId) {
+        await findOrCreateSyncGist();
+      }
+      await githubApi(`https://api.github.com/gists/${cloudConfig.gistId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          description: GIST_DESCRIPTION,
+          files: {
+            [GIST_FILENAME]: { content: JSON.stringify(state, null, 2) }
+          }
+        })
+      });
+      cloudConfig.lastSyncedAt = new Date().toISOString();
+      saveCloudConfig();
+      setCloudStatus("synced");
+      if (!silent) showToast("Synced to GitHub Gist!");
+    } catch (err) {
+      setCloudStatus("error", err.message || "Push failed");
+      if (!silent) showToast(`Sync failed: ${err.message}`);
+    } finally {
+      cloudInFlight = false;
+    }
+  }
+
+  async function cloudPullAndMerge(silent = true) {
+    if (!cloudConfig.token || cloudInFlight) return;
+    cloudInFlight = true;
+    lastCloudPullMs = Date.now();
+    setCloudStatus("syncing");
+    try {
+      const gist = await findOrCreateSyncGist();
+      const fileObj = gist.files && gist.files[GIST_FILENAME];
+      let remoteRaw = null;
+      if (fileObj) {
+        const text = fileObj.truncated && fileObj.raw_url
+          ? await (await fetch(fileObj.raw_url)).text()
+          : (fileObj.content || "");
+        if (text.trim()) remoteRaw = JSON.parse(text);
+      }
+
+      if (remoteRaw) {
+        const beforeStr = JSON.stringify({ ...state, updatedAt: null });
+        const remoteNorm = normalizeState(remoteRaw);
+        const remoteStr = JSON.stringify({ ...remoteNorm, updatedAt: null });
+        const merged = mergeStates(state, remoteNorm);
+        const mergedStr = JSON.stringify({ ...merged, updatedAt: null });
+
+        if (mergedStr !== beforeStr) {
+          state = merged;
+          saveState({ skipCloudPush: true, preserveTimestamp: true });
+          ensureActiveGroupsOpen();
+          renderAll();
+          if (activeModal) {
+            if (activeModal.kind === "ai") renderAiModal(activeModal.id);
+            else renderDsaModal(activeModal.id);
+          }
+        }
+
+        // If local had newer edits not yet in remote, push merged result back
+        if (mergedStr !== remoteStr) {
+          await githubApi(`https://api.github.com/gists/${cloudConfig.gistId}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              description: GIST_DESCRIPTION,
+              files: {
+                [GIST_FILENAME]: { content: JSON.stringify(state, null, 2) }
+              }
+            })
+          });
+        }
+      }
+
+      cloudConfig.lastSyncedAt = new Date().toISOString();
+      saveCloudConfig();
+      setCloudStatus("synced");
+      if (!silent) showToast("Auto-sync complete!");
+    } catch (err) {
+      setCloudStatus("error", err.message || "Could not reach GitHub");
+      if (!silent) showToast(`Auto-sync error: ${err.message}`);
+    } finally {
+      cloudInFlight = false;
+    }
+  }
+
+  function scheduleCloudPush() {
+    if (!cloudConfig.token) return;
+    clearTimeout(cloudPushTimer);
+    cloudPushTimer = setTimeout(() => {
+      cloudPush(true);
+    }, 1200);
+  }
+
+  // =========================================================================
   // SYNC & BACKUP (INCLUDES BOTH AI TRACK + DAILY DSA GYM!)
   // =========================================================================
   function encodeSyncCode(obj) {
@@ -1133,6 +1489,9 @@
   function openSyncModal() {
     document.getElementById("syncCodeBox").value = encodeSyncCode(state);
     document.getElementById("importSyncInput").value = "";
+    const tokInput = document.getElementById("gistTokenInput");
+    if (tokInput) tokInput.value = "";
+    renderCloudSyncUI();
     document.getElementById("syncModalBackdrop").classList.remove("hidden");
     document.body.style.overflow = "hidden";
   }
@@ -1272,6 +1631,47 @@
       if (e.target.id === "syncModalBackdrop") closeSyncModal();
     });
 
+    // GitHub Gist Auto-Sync controls
+    document.getElementById("connectCloudSyncBtn")?.addEventListener("click", async () => {
+      const token = (document.getElementById("gistTokenInput")?.value || "").trim();
+      if (!token) {
+        showToast("Paste your GitHub gist token first.");
+        return;
+      }
+      cloudConfig.token = token;
+      cloudConfig.gistId = "";
+      saveCloudConfig();
+      renderCloudSyncUI();
+      await cloudPullAndMerge(false);
+      if (cloudSyncState.status === "error") {
+        // Keep token cleared if auth clearly failed so user can re-paste
+        if (/401|bad credentials/i.test(cloudSyncState.message)) {
+          cloudConfig = { token: "", gistId: "", lastSyncedAt: null };
+          saveCloudConfig();
+          renderCloudSyncUI();
+        }
+      }
+    });
+
+    document.getElementById("forceCloudSyncBtn")?.addEventListener("click", async () => {
+      await cloudPullAndMerge(false);
+    });
+
+    document.getElementById("disconnectCloudSyncBtn")?.addEventListener("click", () => {
+      if (!confirm("Disconnect GitHub auto-sync on this browser? Your local progress and GitHub Gist will stay intact.")) return;
+      clearTimeout(cloudPushTimer);
+      cloudConfig = { token: "", gistId: "", lastSyncedAt: null };
+      saveCloudConfig();
+      setCloudStatus("off");
+      showToast("Auto-sync disconnected on this device.");
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && cloudConfig.token && Date.now() - lastCloudPullMs > 30000) {
+        cloudPullAndMerge(true);
+      }
+    });
+
     document.getElementById("copySyncCodeBtn").addEventListener("click", async () => {
       const val = document.getElementById("syncCodeBox").value;
       try {
@@ -1351,4 +1751,8 @@
   renderAll();
   setActiveTab(activeTab);
   bindEvents();
+  renderCloudSyncUI();
+  if (cloudConfig.token) {
+    cloudPullAndMerge(true);
+  }
 })();
