@@ -1,0 +1,56 @@
+{
+  "question": "What is the hotel budget in Lagos for 3 nights in USD?",
+  "status": "completed",
+  "answer": "The travel policy caps hotel expenses in Lagos at **NGN 85,000 per night**.  \n\nFor a 3‑night stay:\n\n- Total in NGN = 85,000 NGN × 3 = **255,000 NGN**  \n- Using the policy’s exchange rate (1 USD = 1,600 NGN), this equals:  \n\n\\[\n255{,}000 \\text{ NGN} ÷ 1{,}600 = 159.375 \\text{ USD}\n\\]\n\nRounded to the nearest cent, the budget is **≈ USD 159.38**.",
+  "steps": [
+    {
+      "step": 1,
+      "tool_name": "search_notes",
+      "arguments": {
+        "max_results": 5,
+        "query": "Lagos hotel budget 3 nights"
+      },
+      "observation": {
+        "ok": true,
+        "result": {
+          "query": "Lagos hotel budget 3 nights",
+          "matches": [
+            {
+              "file": "expense_policy.md",
+              "snippet": "# Expense Reimbursement Policy (FIN-03)\n- Reference code for finance queries: `FIN-03`."
+            },
+            {
+              "file": "remote_work.md",
+              "snippet": "- Full-time engineers may work remotely up to 3 days per week.\n- Laptop replacement cycle is every 36 months."
+            },
+            {
+              "file": "travel_policy.md",
+              "snippet": "- Hotel cap in Lagos: NGN 85,000 per night.\n- Exchange rate used for budget estimates: 1 USD = 1,600 NGN."
+            }
+          ]
+        }
+      },
+      "duration_ms": 9.09
+    },
+    {
+      "step": 2,
+      "tool_name": "convert_currency",
+      "arguments": {
+        "amount": 85000,
+        "from_currency": "NGN",
+        "to_currency": "USD"
+      },
+      "observation": {
+        "ok": true,
+        "result": {
+          "amount": 85000.0,
+          "from": "NGN",
+          "to": "USD",
+          "converted": 53.12
+        }
+      },
+      "duration_ms": 0.05
+    }
+  ],
+  "total_steps": 3
+}

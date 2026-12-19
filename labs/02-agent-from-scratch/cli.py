@@ -1,32 +1,107 @@
 """CLI entrypoint for Lab 02: Pure-Python Tool-Calling Agent.
 
-Usage (once you wire up your LLM client in agent.py + cli.py):
+Usage (after copying .env.example -> .env and setting GROQ_API_KEY):
     python cli.py "What is the hotel budget in Lagos for 3 nights in USD?"
 """
 
 from __future__ import annotations
 
 import argparse
+import json
+import os
+from dataclasses import asdict
 from pathlib import Path
+from typing import Any
+
+import httpx
+from dotenv import load_dotenv
 
 from agent import run_agent
 from tools import build_default_registry
 from tracer import save_trace
 
+GROQ_CHAT_URL = "https://api.groq.com/openai/v1/chat/completions"
+
+
+def _to_provider_messages(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Translate our simple internal message list into Groq's expected message roles.
+
+    Groq rejects `role: "tool"` unless paired with a provider `tool_call_id`.
+    Converting tool observations into clear user observation turns keeps `agent.py`
+    provider-agnostic while working cleanly across Groq, OpenAI, and HF Inference.
+    """
+    api_messages: list[dict[str, Any]] = []
+    for msg in messages:
+        role = msg.get("role", "user")
+        content = msg.get("content", "")
+        if role == "tool":
+            tool_name = msg.get("tool_name", "unknown_tool")
+            api_messages.append(
+                {
+                    "role": "user",
+                    "content": f"Tool observation from `{tool_name}`: {content}",
+                }
+            )
+        else:
+            api_messages.append({"role": role, "content": str(content)})
+    return api_messages
+
 
 def build_live_llm_client():
-    """Return a callable LLM client (e.g., Groq, OpenAI-compatible, or HF Inference).
+    """Return a callable raw-HTTP Groq client matching `run_agent`'s protocol."""
+    load_dotenv(Path(__file__).parent / ".env")
+    api_key = os.getenv("GROQ_API_KEY", "").strip()
+    if not api_key:
+        raise RuntimeError(
+            "Missing GROQ_API_KEY. Copy labs/02-agent-from-scratch/.env.example "
+            "to .env and add your free key from https://console.groq.com/keys."
+        )
+    model = os.getenv("LLM_MODEL", "openai/gpt-oss-120b").strip()
 
-    Your callable should match the signature expected by ``run_agent``:
-        llm_client(messages: list[dict], tool_schemas: list[dict]) -> dict
-    returning either:
-        {"type": "final", "content": "...", "usage": {...}}
-    or:
-        {"type": "tool_call", "name": "...", "arguments": {...}, "thought": "...", "usage": {...}}
+    def call_llm(messages: list[dict[str, Any]], tool_schemas: list[dict[str, Any]]) -> dict[str, Any]:
+        # 1. Headers (auth badge) + 2. JSON payload (the letter)
+        headers = {
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json",
+        }
+        payload = {
+            "model": model,
+            "messages": _to_provider_messages(messages),
+            "tools": tool_schemas,
+            "tool_choice": "auto",
+            "temperature": 0.0,
+        }
 
-    Remember to read your API key from environment variables (never hardcode keys!).
-    """
-    raise NotImplementedError("TODO(Lab 02): Connect your raw LLM client (Groq / OpenAI / HF).")
+        # 3. Send HTTP POST and fail loudly (with provider details) on 4xx/5xx errors
+        response = httpx.post(GROQ_CHAT_URL, headers=headers, json=payload, timeout=30.0)
+        if response.is_error:
+            raise RuntimeError(f"Groq API error {response.status_code}: {response.text}")
+
+        # 4. Unpack the JSON response dict
+        data = response.json()
+        msg = data["choices"][0]["message"]
+        tool_calls = msg.get("tool_calls") or []
+
+        if tool_calls:
+            fn = tool_calls[0]["function"]
+            raw_args = fn.get("arguments") or "{}"
+            try:
+                parsed_args = json.loads(raw_args) if isinstance(raw_args, str) else raw_args
+            except json.JSONDecodeError:
+                parsed_args = {}
+            return {
+                "type": "tool_call",
+                "tool_name": fn["name"],
+                "arguments": parsed_args,
+                "thought": msg.get("content") or "",
+            }
+
+        return {
+            "type": "final",
+            "content": msg.get("content") or "",
+        }
+
+    return call_llm
 
 
 def main() -> None:
@@ -49,9 +124,13 @@ def main() -> None:
         tools=registry,
         max_steps=args.max_steps,
     )
-    trace_path = save_trace(result, traces_dir=Path(__file__).parent / "traces")
+    trace_payload = {"question": args.question, **asdict(result)}
+    trace_path = save_trace(trace_payload, traces_dir=Path(__file__).parent / "traces")
+
     print(f"\nStatus: {result.status} ({result.total_steps} steps)")
-    print(f"Answer: {result.answer}")
+    for step in result.steps:
+        print(f"  Step {step['step']}: {step['tool_name']}({step['arguments']}) -> {step['observation']}")
+    print(f"\nAnswer: {result.answer}")
     print(f"Trace saved to: {trace_path}")
 
 
