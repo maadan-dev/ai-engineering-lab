@@ -1,5 +1,8 @@
 # AI Engineering Lab
 
+[![Python Labs CI](https://github.com/maadan-dev/ai-engineering-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/maadan-dev/ai-engineering-lab/actions/workflows/ci.yml)
+[![Deploy AI Engineering Tracker to GitHub Pages](https://github.com/maadan-dev/ai-engineering-lab/actions/workflows/pages.yml/badge.svg)](https://maadan-dev.github.io/ai-engineering-lab/)
+
 A single-track, zero-guesswork AI Engineering curriculum and hands-on build repository anchored on the **Hugging Face LLM Course** and **Hugging Face AI Agents Course**, interleaved with verified deep-links from **3Blue1Brown**, **Andrej Karpathy (Zero to Hero)**, **DeepLearning.AI**, and **Made With ML**.
 
 ## Interactive Learning Tracker (Mobile-Friendly)
@@ -24,6 +27,15 @@ Open the live single-platform tracker on GitHub Pages (works on phone & desktop,
 ---
 
 ## Hands-On Labs Roadmap
+
+```mermaid
+flowchart LR
+    L1["01 · Math & Autograd ✓"] --> L2["02 · ReAct Agent ✓"]
+    L2 --> L3["03 · Hybrid RAG & Evals"]
+    L3 --> L4["04 · PyTorch & MLflow"]
+    L4 --> L5["05 · BPE & Mini-GPT"]
+    L5 --> L6["06 · LoRA & FastAPI Serving"]
+```
 
 | # | Lab Folder | Anchored Courses & Concepts | What It Permanently Unlocks |
 |---|---|---|---|
