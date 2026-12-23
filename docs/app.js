@@ -56,6 +56,30 @@
   // Level 0 -> 1d (struggled/rewrite), 1 -> 4d, 2 -> 7d, 3 -> 14d (Mastered), 4 -> 30d, 5 -> 60d
   const COLD_INTERVALS = [4, 7, 14, 30, 60];
 
+  const ENGINEER_RANKS = [
+    { tier: "L1", title: "Apprentice", minXp: 0 },
+    { tier: "L2", title: "Builder", minXp: 250 },
+    { tier: "L3", title: "Systems Dev", minXp: 650 },
+    { tier: "L4", title: "AI Engineer", minXp: 1300 },
+    { tier: "L5", title: "Senior Architect", minXp: 2200 }
+  ];
+
+  function isoToLocalDateStr(iso) {
+    if (!iso || typeof iso !== "string") return null;
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return null;
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+
+  function formatShortDate(dateStr) {
+    const [y, m, d] = dateStr.split("-").map(Number);
+    const dt = new Date(y, m - 1, d);
+    return dt.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  }
+
   function todayStr() {
     const d = new Date();
     const y = d.getFullYear();
@@ -722,11 +746,16 @@
     const step = ALL_STEPS.find((s) => s.id === stepId);
     if (!step) return;
 
+    const beforeRank = computeXpAndRank().rank.tier;
+    const beforeTrifecta = computeDailyTrifecta().allDone;
+    let markedDone = false;
+
     if (state.completed[stepId]) {
       delete state.completed[stepId];
       state.tombstones[stepId] = new Date().toISOString();
       showToast(`Marked ${step.code} as remaining.`);
     } else {
+      markedDone = true;
       state.completed[stepId] = new Date().toISOString();
       delete state.tombstones[stepId];
       const upcoming = getNextStep();
@@ -740,6 +769,9 @@
 
     saveState();
     renderAll();
+    if (markedDone) {
+      checkAndCelebrate(beforeRank, beforeTrifecta, step.type === "build" ? "big" : "normal");
+    }
     if (activeModal && activeModal.kind === "ai" && activeModal.id === stepId) {
       renderAiModal(stepId);
     }
@@ -817,6 +849,9 @@
     const prob = ALL_DSA.find((p) => p.id === problemId);
     if (!prob) return;
 
+    const beforeRank = computeXpAndRank().rank.tier;
+    const beforeTrifecta = computeDailyTrifecta().allDone;
+
     const today = todayStr();
     const prev = state.dsa.items[problemId] || { reps: 0, level: 0, note: "" };
     let nextLevel = prev.level || 0;
@@ -861,6 +896,7 @@
       ? `Logged! Rewrite #${prob.num} tomorrow (1d).`
       : `Nice! #${prob.num} scheduled for rewrite in ${intervalDays} days (${nextReview}).`;
     showToast(label);
+    checkAndCelebrate(beforeRank, beforeTrifecta, rating === "easy" ? "normal" : "subtle");
   }
 
   function renderDsaStats() {
@@ -1250,6 +1286,9 @@
     const q = ALL_IQ.find((item) => item.id === questionId);
     if (!q) return;
 
+    const beforeRank = computeXpAndRank().rank.tier;
+    const beforeTrifecta = computeDailyTrifecta().allDone;
+
     const today = todayStr();
     const prev = state.interview.items[questionId] || { reps: 0, level: 0, note: "" };
     let nextLevel = prev.level || 0;
@@ -1289,6 +1328,7 @@
       ? `Logged! Q${q.globalIndex} returns tomorrow (1d) so you lock it in.`
       : `Solid defense! Q${q.globalIndex} scheduled for review in ${intervalDays} days (${nextReview}).`;
     showToast(msg);
+    checkAndCelebrate(beforeRank, beforeTrifecta, rating === "easy" ? "normal" : "subtle");
   }
 
   function renderIqStats() {
@@ -1608,6 +1648,279 @@
     container.innerHTML = visibleCount === 0
       ? `<div class="empty-state"><p><strong>No matching interview questions.</strong></p><p>Try clearing your filter or search.</p></div>`
       : htmlParts.join("");
+  }
+
+  // =========================================================================
+  // STUDIO MOMENTUM: ENGINEER RANK, DAILY TRIFECTA, 12-WEEK HEATMAP & ROADMAP
+  // =========================================================================
+  function computeXpAndRank() {
+    let xp = 0;
+    ALL_STEPS.forEach((s) => {
+      if (isDone(s.id)) xp += s.type === "build" ? 80 : 25;
+    });
+    ALL_DSA.forEach((p) => {
+      const rec = getDsaRecord(p.id);
+      if (rec && rec.reps > 0) {
+        xp += Math.min(rec.reps, 4) * 15;
+        if (rec.level >= 3) xp += 25;
+      }
+    });
+    ALL_IQ.forEach((q) => {
+      const rec = getIqRecord(q.id);
+      if (rec && rec.reps > 0) {
+        xp += Math.min(rec.reps, 4) * 15;
+        if (rec.level >= 3) xp += 25;
+      }
+    });
+
+    let idx = 0;
+    for (let i = 0; i < ENGINEER_RANKS.length; i++) {
+      if (xp >= ENGINEER_RANKS[i].minXp) idx = i;
+    }
+    const rank = ENGINEER_RANKS[idx];
+    const nextRank = ENGINEER_RANKS[idx + 1] || null;
+    const progressPct = nextRank
+      ? Math.min(100, Math.round(((xp - rank.minXp) / (nextRank.minXp - rank.minXp)) * 100))
+      : 100;
+
+    return { xp, rank, nextRank, progressPct };
+  }
+
+  function buildActivityMap() {
+    const map = {}; // { "YYYY-MM-DD": { ai, dsa, iq, total } }
+    const bump = (dateStr, key, amount = 1) => {
+      if (!dateStr || amount <= 0) return;
+      if (!map[dateStr]) map[dateStr] = { ai: 0, dsa: 0, iq: 0, total: 0 };
+      map[dateStr][key] += amount;
+      map[dateStr].total += amount;
+    };
+
+    Object.values(state.completed || {}).forEach((iso) => {
+      const d = isoToLocalDateStr(iso);
+      if (d) bump(d, "ai", 1);
+    });
+    Object.entries((state.dsa && state.dsa.dates) || {}).forEach(([d, count]) => {
+      bump(d, "dsa", Number(count || 0));
+    });
+    Object.entries((state.interview && state.interview.dates) || {}).forEach(([d, count]) => {
+      bump(d, "iq", Number(count || 0));
+    });
+    return map;
+  }
+
+  function computeGlobalStreak(actMap) {
+    const today = todayStr();
+    let streak = 0;
+    let cursor = (actMap[today] && actMap[today].total > 0) ? today : addDays(today, -1);
+    while (actMap[cursor] && actMap[cursor].total > 0) {
+      streak++;
+      cursor = addDays(cursor, -1);
+    }
+    return streak;
+  }
+
+  function computeDailyTrifecta(actMapInput) {
+    const actMap = actMapInput || buildActivityMap();
+    const t = actMap[todayStr()] || { ai: 0, dsa: 0, iq: 0, total: 0 };
+    const ai = t.ai > 0;
+    const dsa = t.dsa > 0;
+    const iq = t.iq > 0;
+    const count = (ai ? 1 : 0) + (dsa ? 1 : 0) + (iq ? 1 : 0);
+    return { ai, dsa, iq, count, allDone: count === 3 };
+  }
+
+  function renderStudioSidebar() {
+    const { xp, rank, nextRank, progressPct } = computeXpAndRank();
+    const actMap = buildActivityMap();
+    const streak = computeGlobalStreak(actMap);
+    const tri = computeDailyTrifecta(actMap);
+
+    // Topbar Rank Pill + Sidebar Rank Card
+    const topRank = document.getElementById("topbarRankText");
+    if (topRank) topRank.textContent = `${rank.tier} · ${xp} XP`;
+
+    const tierEl = document.getElementById("rankTierBadge");
+    if (tierEl) tierEl.textContent = rank.tier;
+    const titleEl = document.getElementById("rankTitle");
+    if (titleEl) titleEl.textContent = rank.title;
+    const xpEl = document.getElementById("rankXpLabel");
+    if (xpEl) xpEl.textContent = `${xp} XP`;
+    const nextEl = document.getElementById("rankNextLabel");
+    if (nextEl) {
+      nextEl.textContent = nextRank
+        ? `Next: ${nextRank.tier} ${nextRank.title} (${nextRank.minXp} XP)`
+        : "Max Rank Reached ✦";
+    }
+    const barEl = document.getElementById("rankXpBar");
+    if (barEl) barEl.style.width = `${progressPct}%`;
+
+    const streakPill = document.getElementById("globalStreakPill");
+    const streakLbl = document.getElementById("globalStreakLabel");
+    if (streakLbl) streakLbl.textContent = `${streak}d streak`;
+    if (streakPill) streakPill.classList.toggle("is-hot", streak > 0);
+
+    // Daily Trifecta
+    const triWrap = document.getElementById("trifectaWrap");
+    if (triWrap) triWrap.classList.toggle("is-complete", tri.allDone);
+    const triStatus = document.getElementById("trifectaStatus");
+    if (triStatus) triStatus.textContent = tri.allDone ? "✦ Trifecta Complete!" : `${tri.count} / 3`;
+
+    const updateChip = (id, done) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.toggle("done", done);
+      const chk = el.querySelector(".t-check");
+      if (chk) chk.textContent = done ? "✓" : "○";
+    };
+    updateChip("trifectaAi", tri.ai);
+    updateChip("trifectaDsa", tri.dsa);
+    updateChip("trifectaIq", tri.iq);
+
+    // 12-Week (84-Day) Consistency Heatmap (Sun -> Sat aligned, ending this week)
+    const grid = document.getElementById("activityHeatmapGrid");
+    if (grid) {
+      const today = todayStr();
+      const [ty, tm, td] = today.split("-").map(Number);
+      const todayDate = new Date(ty, tm - 1, td);
+      const dayOfWeek = todayDate.getDay(); // 0=Sun..6=Sat
+      const endOfWeek = addDays(today, 6 - dayOfWeek);
+      const startDate = addDays(endOfWeek, -83); // 12 columns x 7 rows = 84 cells
+
+      let activeDays = 0;
+      const cells = [];
+      for (let i = 0; i < 84; i++) {
+        const dStr = addDays(startDate, i);
+        const isFuture = dStr > today;
+        const entry = actMap[dStr] || { ai: 0, dsa: 0, iq: 0, total: 0 };
+        if (!isFuture && entry.total > 0) activeDays++;
+        const lvl = entry.total === 0 ? 0 : (entry.total === 1 ? 1 : (entry.total === 2 ? 2 : (entry.total <= 4 ? 3 : 4)));
+        const parts = [];
+        if (entry.ai) parts.push(`${entry.ai} AI`);
+        if (entry.dsa) parts.push(`${entry.dsa} DSA`);
+        if (entry.iq) parts.push(`${entry.iq} Defense`);
+        const label = isFuture
+          ? `${formatShortDate(dStr)} · upcoming`
+          : (entry.total > 0
+              ? `${formatShortDate(dStr)} · ${entry.total} action${entry.total === 1 ? "" : "s"} (${parts.join(", ")})`
+              : `${formatShortDate(dStr)} · no activity logged`);
+
+        cells.push(
+          `<button class="hm-cell lvl-${lvl} ${dStr === today ? "is-today" : ""} ${isFuture ? "is-future" : ""}" type="button" data-hm-label="${escapeHtml(label)}" title="${escapeHtml(label)}" aria-label="${escapeHtml(label)}"></button>`
+        );
+      }
+      grid.innerHTML = cells.join("");
+
+      const activeEl = document.getElementById("heatmapActiveDays");
+      if (activeEl) activeEl.textContent = `${activeDays} active day${activeDays === 1 ? "" : "s"}`;
+    }
+
+    // Desktop Curriculum Explorer Tree
+    const tree = document.getElementById("sidebarRoadmapTree");
+    if (tree) {
+      const next = getNextStep();
+      const totalDone = ALL_STEPS.filter((s) => isDone(s.id)).length;
+      const sumEl = document.getElementById("roadmapSummaryVal");
+      if (sumEl) sumEl.textContent = `${totalDone}/${ALL_STEPS.length}`;
+
+      tree.innerHTML = CURRICULUM.map((mod) => {
+        const steps = ALL_STEPS.filter((s) => s.moduleId === mod.id);
+        const done = steps.filter((s) => isDone(s.id)).length;
+        const isComplete = done === steps.length && steps.length > 0;
+        const isActive = next && next.moduleId === mod.id;
+        return `
+          <button class="roadmap-item ${isActive ? "is-active" : ""} ${isComplete ? "is-complete" : ""}" type="button" data-roadmap-mod="${escapeHtml(mod.id)}">
+            <span class="roadmap-item-left">
+              <span class="roadmap-dot"></span>
+              <span class="roadmap-label">0${mod.number} · ${escapeHtml(mod.title)}</span>
+            </span>
+            <span class="roadmap-count">${isComplete ? "✓" : `${done}/${steps.length}`}</span>
+          </button>
+        `;
+      }).join("");
+    }
+  }
+
+  function fireCelebration(intensity = "normal") {
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const canvas = document.getElementById("celebrationCanvas");
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    ctx.scale(dpr, dpr);
+
+    const count = intensity === "big" ? 54 : (intensity === "subtle" ? 16 : 30);
+    const colors = ["#38bdf8", "#34d399", "#a78bfa", "#fbbf24", "#fb7185"];
+    const originX = w * 0.5;
+    const originY = Math.min(h * 0.32, 260);
+    const particles = Array.from({ length: count }, () => {
+      const angle = (Math.random() * Math.PI * 2);
+      const speed = (intensity === "big" ? 5.5 : 3.8) + Math.random() * 5.2;
+      return {
+        x: originX + (Math.random() - 0.5) * 40,
+        y: originY + (Math.random() - 0.5) * 20,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 2.6,
+        size: 4 + Math.random() * 4.5,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 0.25,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        life: 1
+      };
+    });
+
+    let frame = 0;
+    const tick = () => {
+      frame++;
+      ctx.clearRect(0, 0, w, h);
+      let alive = 0;
+      particles.forEach((p) => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.22;
+        p.vx *= 0.985;
+        p.rot += p.vrot;
+        p.life -= 0.018;
+        if (p.life > 0) {
+          alive++;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life);
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.65);
+          ctx.restore();
+        }
+      });
+      if (alive > 0 && frame < 75) {
+        requestAnimationFrame(tick);
+      } else {
+        ctx.clearRect(0, 0, w, h);
+      }
+    };
+    requestAnimationFrame(tick);
+  }
+
+  function checkAndCelebrate(prevTier, prevTrifecta, baseIntensity = "normal") {
+    const afterRank = computeXpAndRank().rank;
+    const afterTrifecta = computeDailyTrifecta().allDone;
+
+    if (afterRank.tier !== prevTier) {
+      fireCelebration("big");
+      showToast(`✦ Rank Up! You reached ${afterRank.tier} ${afterRank.title}!`);
+      return;
+    }
+    if (!prevTrifecta && afterTrifecta) {
+      fireCelebration("big");
+      showToast("✦ Daily Trifecta Complete! (AI + DSA + Defense logged today)");
+      return;
+    }
+    fireCelebration(baseIntensity);
   }
 
   // =========================================================================
@@ -2363,6 +2676,7 @@
   }
 
   function renderAll() {
+    renderStudioSidebar();
     renderStats();
     renderHero();
     renderModules();
@@ -2379,6 +2693,39 @@
     document.getElementById("tabAiBtn").addEventListener("click", () => setActiveTab("ai"));
     document.getElementById("tabDsaBtn").addEventListener("click", () => setActiveTab("dsa"));
     document.getElementById("tabInterviewBtn")?.addEventListener("click", () => setActiveTab("interview"));
+
+    // Daily Trifecta Quick-Jump
+    document.querySelectorAll("[data-jump-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const tab = btn.getAttribute("data-jump-tab");
+        setActiveTab(tab);
+        document.querySelector(".workbench-main")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    });
+
+    // Heatmap hover/tap inspection
+    const hmGrid = document.getElementById("activityHeatmapGrid");
+    const hmCaption = document.getElementById("heatmapCaption");
+    if (hmGrid && hmCaption) {
+      const updateCaption = (e) => {
+        const cell = e.target.closest("[data-hm-label]");
+        if (cell) hmCaption.textContent = cell.getAttribute("data-hm-label");
+      };
+      hmGrid.addEventListener("mouseover", updateCaption);
+      hmGrid.addEventListener("click", updateCaption);
+    }
+
+    // Desktop Curriculum Explorer quick-jump
+    document.getElementById("sidebarRoadmapTree")?.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-roadmap-mod]");
+      if (!btn) return;
+      const modId = btn.getAttribute("data-roadmap-mod");
+      setActiveTab("ai");
+      openModules.add(modId);
+      renderModules();
+      const modEl = document.querySelector(`.module-card[data-module-id="${modId}"]`);
+      if (modEl) modEl.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
 
     // AI Track delegation
     document.getElementById("modulesContainer").addEventListener("click", (e) => {
@@ -2617,6 +2964,10 @@
 
   // Boot
   initTheme();
+  const hmDetails = document.getElementById("heatmapDetails");
+  if (hmDetails && window.innerWidth < 1024) {
+    hmDetails.removeAttribute("open");
+  }
   ensureActiveGroupsOpen();
   renderAll();
   setActiveTab(activeTab);

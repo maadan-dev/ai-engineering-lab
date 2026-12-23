@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
+  <canvas id="celebrationCanvas" class="celebration-canvas" aria-hidden="true"></canvas>
   <!-- Sticky Header -->
   <header class="topbar">
     <div class="container topbar-inner">
@@ -18,11 +19,15 @@
         <div class="brand-mark" aria-hidden="true">AI</div>
         <div>
           <h1 class="brand-title">AI Engineering Lab</h1>
-          <p class="brand-sub">Single-Track · Zero Guesswork</p>
+          <p class="brand-sub">Studio Workbench · Zero Guesswork</p>
         </div>
       </div>
 
       <div class="topbar-actions">
+        <div class="topbar-rank-pill" id="topbarRankPill" title="Your Engineer Rank & XP across AI Track, DSA Gym, and Interview Arena">
+          <span class="rank-dot"></span>
+          <span id="topbarRankText">L1 · 0 XP</span>
+        </div>
         <a class="playground-nav-btn" href="playground.html" title="Open Interactive Math for AI Playground">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
           <span>Math Lab</span>
@@ -41,7 +46,105 @@
     </div>
   </header>
 
-  <main class="container main-content">
+  <main class="container main-content workbench-shell">
+    <!-- ===================== STUDIO MOMENTUM SIDEBAR ===================== -->
+    <aside class="studio-sidebar" aria-label="Study Momentum and Roadmap">
+      <!-- Engineer Rank + Daily Trifecta Card -->
+      <section class="studio-card momentum-card">
+        <div class="rank-head">
+          <div class="rank-identity">
+            <span class="rank-tier-badge" id="rankTierBadge">L1</span>
+            <div>
+              <div class="rank-eyebrow">Engineer Rank</div>
+              <div class="rank-title" id="rankTitle">Apprentice</div>
+            </div>
+          </div>
+          <div class="global-streak-pill" id="globalStreakPill" title="Consecutive days active across AI Track, DSA Gym, or Interview Arena">
+            <span class="streak-flame" aria-hidden="true">⚡</span>
+            <span id="globalStreakLabel">0d streak</span>
+          </div>
+        </div>
+
+        <div class="rank-xp-meta">
+          <span class="mono-val" id="rankXpLabel">0 XP</span>
+          <span class="rank-next-label" id="rankNextLabel">Next: L2 Builder (250 XP)</span>
+        </div>
+        <div class="progress-track sm">
+          <div class="progress-fill rank-fill" id="rankXpBar" style="width: 0%"></div>
+        </div>
+
+        <!-- Daily Trifecta Routine -->
+        <div class="trifecta-wrap" id="trifectaWrap">
+          <div class="trifecta-head">
+            <span class="trifecta-eyebrow">Today's Routine</span>
+            <span class="trifecta-status" id="trifectaStatus">0 / 3</span>
+          </div>
+          <div class="trifecta-grid">
+            <button class="trifecta-chip" id="trifectaAi" data-jump-tab="ai" type="button" title="Complete 1 AI Track step today">
+              <span class="t-check" aria-hidden="true">○</span>
+              <span>AI Step</span>
+            </button>
+            <button class="trifecta-chip" id="trifectaDsa" data-jump-tab="dsa" type="button" title="Log 1 DSA problem or rewrite today">
+              <span class="t-check" aria-hidden="true">○</span>
+              <span>DSA Rep</span>
+            </button>
+            <button class="trifecta-chip" id="trifectaIq" data-jump-tab="interview" type="button" title="Defend 1 Interview Arena question today">
+              <span class="t-check" aria-hidden="true">○</span>
+              <span>Defense</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 12-Week Consistency Heatmap -->
+      <section class="studio-card heatmap-card">
+        <details class="heatmap-details" id="heatmapDetails" open>
+          <summary class="heatmap-summary">
+            <span class="studio-card-title">12-Week Activity</span>
+            <span class="heatmap-active-count mono-val" id="heatmapActiveDays">0 active days</span>
+          </summary>
+          <div class="hm-grid" id="activityHeatmapGrid" role="grid" aria-label="12-week daily study consistency heatmap">
+            <!-- Populated dynamically by app.js -->
+          </div>
+          <div class="hm-footer">
+            <span class="hm-caption" id="heatmapCaption">Tap or hover a square to inspect</span>
+            <div class="hm-legend" aria-hidden="true">
+              <span>Less</span>
+              <i class="hm-swatch lvl-0"></i>
+              <i class="hm-swatch lvl-1"></i>
+              <i class="hm-swatch lvl-2"></i>
+              <i class="hm-swatch lvl-3"></i>
+              <i class="hm-swatch lvl-4"></i>
+              <span>More</span>
+            </div>
+          </div>
+        </details>
+      </section>
+
+      <!-- Desktop Curriculum Explorer Tree -->
+      <section class="studio-card roadmap-card" aria-label="Curriculum Explorer">
+        <div class="roadmap-head">
+          <span class="studio-card-title">Curriculum Explorer</span>
+          <span class="mono-val muted-hint" id="roadmapSummaryVal">0/35</span>
+        </div>
+        <div class="roadmap-tree" id="sidebarRoadmapTree">
+          <!-- Populated dynamically by app.js -->
+        </div>
+        <div class="roadmap-quick-links">
+          <a class="roadmap-quick-link" href="playground.html">
+            <span>Math Visual Playground</span>
+            <span>↗</span>
+          </a>
+          <a class="roadmap-quick-link" href="https://github.com/maadan-dev/ai-engineering-lab/tree/main/labs/02b-http-api-drills" target="_blank" rel="noopener noreferrer">
+            <span>Lab 02B · HTTP API Drills</span>
+            <span>↗</span>
+          </a>
+        </div>
+      </section>
+    </aside>
+
+    <!-- ===================== MAIN FOCUS WORKSPACE ===================== -->
+    <div class="workbench-main">
     <!-- Primary Track Switcher (AI Track vs. Daily DSA Gym vs. Interview Arena) -->
     <nav class="track-tabs" role="tablist" aria-label="Learning Tracks">
       <button class="track-tab active" id="tabAiBtn" data-tab="ai" type="button" role="tab" aria-selected="true">
@@ -317,6 +420,7 @@
         <!-- Populated dynamically by app.js -->
       </section>
     </div><!-- /#interviewTrackView -->
+    </div><!-- /.workbench-main -->
   </main>
 
   <!-- Floating Jump-to-Next Button on Mobile Scroll -->
