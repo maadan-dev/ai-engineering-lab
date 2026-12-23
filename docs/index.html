@@ -42,15 +42,19 @@
   </header>
 
   <main class="container main-content">
-    <!-- Primary Track Switcher (AI Track vs. Daily DSA Gym) -->
+    <!-- Primary Track Switcher (AI Track vs. Daily DSA Gym vs. Interview Arena) -->
     <nav class="track-tabs" role="tablist" aria-label="Learning Tracks">
       <button class="track-tab active" id="tabAiBtn" data-tab="ai" type="button" role="tab" aria-selected="true">
-        <span>AI Engineering</span>
+        <span>AI Track</span>
         <span class="tab-badge" id="tabAiBadge">0/35</span>
       </button>
       <button class="track-tab" id="tabDsaBtn" data-tab="dsa" type="button" role="tab" aria-selected="false">
-        <span>Daily DSA Gym</span>
+        <span>DSA Gym</span>
         <span class="tab-badge" id="tabDsaBadge">0/68</span>
+      </button>
+      <button class="track-tab" id="tabInterviewBtn" data-tab="interview" type="button" role="tab" aria-selected="false">
+        <span>Interview</span>
+        <span class="tab-badge" id="tabInterviewBadge">0/30</span>
       </button>
     </nav>
 
@@ -224,6 +228,95 @@
         <!-- Populated dynamically by app.js -->
       </section>
     </div><!-- /#dsaTrackView -->
+
+    <!-- ===================== INTERVIEW ARENA VIEW ===================== -->
+    <div id="interviewTrackView" class="track-view hidden">
+      <!-- Interview Stats Panel -->
+      <section class="stats-panel" aria-label="Interview Defense Progress">
+        <div class="overall-row">
+          <div>
+            <div class="stat-eyebrow">Interview Defense Arena · Active Recall</div>
+            <div class="overall-headline">
+              <span id="iqPracticedCount">0 / 30 defended</span>
+              <span class="overall-pct" id="iqPracticedPct">0%</span>
+            </div>
+          </div>
+          <div class="streak-pill" id="iqStreakPill" title="Consecutive days with an oral/written defense">
+            <span class="dot"></span>
+            <span id="iqStreakLabel">0-day streak</span>
+          </div>
+        </div>
+        <div class="progress-track lg">
+          <div class="progress-fill" id="iqOverallBar" style="width: 0%"></div>
+        </div>
+
+        <div class="milestone-grid">
+          <div class="milestone-card">
+            <div class="milestone-top">
+              <span class="milestone-label">Due Review</span>
+              <span class="milestone-val" id="iqDueVal">0</span>
+            </div>
+            <div class="progress-track sm"><div class="progress-fill amber" id="iqDueBar" style="width: 0%"></div></div>
+          </div>
+          <div class="milestone-card">
+            <div class="milestone-top">
+              <span class="milestone-label">Nailed (14d+)</span>
+              <span class="milestone-val" id="iqMasteredVal">0/30</span>
+            </div>
+            <div class="progress-track sm"><div class="progress-fill emerald" id="iqMasteredBar" style="width: 0%"></div></div>
+          </div>
+          <div class="milestone-card">
+            <div class="milestone-top">
+              <span class="milestone-label">Done Today</span>
+              <span class="milestone-val" id="iqTodayVal">0</span>
+            </div>
+            <div class="progress-track sm"><div class="progress-fill sky" id="iqTodayBar" style="width: 0%"></div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TODAY'S INTERVIEW DEFENSE HERO CARD -->
+      <section class="hero-card iq-hero" id="iqTodayCard" aria-label="Today's Interview Defense">
+        <!-- Populated dynamically by app.js -->
+      </section>
+
+      <!-- How Active Recall Defense Works -->
+      <details class="rules-strip">
+        <summary>
+          <span>How the 2-Minute Interview Defense Works</span>
+          <span class="muted-hint">Tap to view</span>
+        </summary>
+        <ol class="rules-list">
+          <li><strong>No peeking first:</strong> Start the 2-minute timer and speak your answer out loud (or jot 3 rough bullet points in the scratchpad) before revealing the Senior Rubric.</li>
+          <li><strong>Grade yourself brutally:</strong> <em>Blanked</em> → returns in <strong>1 day</strong> · <em>Fuzzy</em> → <strong>4 days</strong> · <em>Nailed Cold</em> → climbs <strong>7d → 14d → 30d → 60d</strong>.</li>
+          <li><strong>Real AI Engineering interviews:</strong> Every question maps directly to Modules 1–6 (softmax stability, autograd, prompt injection, RRF, causal masks, LoRA rank math, and production guardrails).</li>
+        </ol>
+      </details>
+
+      <!-- Interview Filters & Search -->
+      <section class="controls-bar" aria-label="Filter and search interview questions">
+        <div class="filter-pills" id="iqFilterPills" role="tablist">
+          <button class="pill active" data-iq-filter="all" type="button" id="iqAllFilterPill">All (30)</button>
+          <button class="pill" data-iq-filter="due" type="button">Due</button>
+          <button class="pill" data-iq-filter="mod-1" type="button">Mod 1: Math</button>
+          <button class="pill" data-iq-filter="mod-2" type="button">Mod 2: Agents</button>
+          <button class="pill" data-iq-filter="mod-3" type="button">Mod 3: RAG</button>
+          <button class="pill" data-iq-filter="mod-4" type="button">Mod 4: PyTorch</button>
+          <button class="pill" data-iq-filter="mod-5" type="button">Mod 5: GPT</button>
+          <button class="pill" data-iq-filter="mod-6" type="button">Mod 6: LoRA</button>
+          <button class="pill" data-iq-filter="mastered" type="button">Mastered</button>
+        </div>
+        <div class="search-wrap">
+          <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="search" id="iqSearchInput" class="search-input" placeholder="Search interview topic (e.g., softmax, RRF, LoRA, causal mask, AST)..." autocomplete="off" />
+        </div>
+      </section>
+
+      <!-- Interview Questions by Module Accordion -->
+      <section id="iqListContainer" class="modules-list" aria-label="Interview Questions by Module">
+        <!-- Populated dynamically by app.js -->
+      </section>
+    </div><!-- /#interviewTrackView -->
   </main>
 
   <!-- Floating Jump-to-Next Button on Mobile Scroll -->
@@ -335,6 +428,7 @@
 
   <script src="curriculum.js"></script>
   <script src="dsa-curriculum.js"></script>
+  <script src="interview-questions.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

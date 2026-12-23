@@ -1,6 +1,18 @@
 (() => {
   const CURRICULUM = window.AI_LAB_CURRICULUM || [];
   const DSA_PATTERNS = window.AI_LAB_DSA || [];
+  const ALL_IQ = (window.AI_LAB_INTERVIEW || []).map((q, idx) => ({
+    ...q,
+    globalIndex: idx + 1
+  }));
+  const IQ_MODULES = [
+    { num: 1, title: "Math, Losses & Autograd", subtitle: "Softmax stability, Log-Sum-Exp, cosine shapes, chain-rule accumulation & XOR non-linearity" },
+    { num: 2, title: "Agents, Tools & Security", subtitle: "Bounded ReAct loops, AST vs eval() security, hallucinated tools, schemas & retry/backoff" },
+    { num: 3, title: "Hybrid RAG & Evaluation", subtitle: "BM25 + dense embeddings, Reciprocal Rank Fusion, overlap chunking, Recall@k/MRR & faithfulness" },
+    { num: 4, title: "PyTorch, Training & Evals", subtitle: "5-line training step, data leakage, Macro-F1 vs accuracy, masked pooling & overfitting diagnostics" },
+    { num: 5, title: "Transformers, BPE & Mini-GPT", subtitle: "Byte-level BPE, causal -inf masking, 1/sqrt(d_k) scaling, Pre-LN stability & top-k/temperature" },
+    { num: 6, title: "Fine-Tuning, LoRA & Production", subtitle: "Prompting vs RAG vs LoRA, ΔW = BA parameter math, QLoRA, prompt loss masking & FastAPI evals" }
+  ];
   const CONFIG = window.AI_LAB_CONFIG || {
     repoUrl: "https://github.com/maadan-dev/ai-engineering-lab",
     storageKey: "ai_engineering_lab_progress_v1"
@@ -80,6 +92,10 @@
       items: {},         // { lcId: { reps, level, lastSolved, nextReview, lastRating, note } }
       dates: {}          // { "YYYY-MM-DD": count }
     },
+    interview: {
+      items: {},         // { iqId: { reps, level, lastPracticed, nextReview, lastRating, note } }
+      dates: {}          // { "YYYY-MM-DD": count }
+    },
     updatedAt: null
   });
 
@@ -98,6 +114,15 @@
   let dsaSearch = "";
   let openPatterns = new Set();
   let dsaFocusOverrideId = null;
+
+  let iqFilter = "all";
+  let iqSearch = "";
+  let openIqModules = new Set();
+  let iqFocusOverrideId = null;
+  let iqRevealedId = null;
+  let iqTimerSeconds = 120;
+  let iqTimerInterval = null;
+  let iqTimerRunning = false;
 
   let activeModal = null; // { kind: "ai" | "dsa", id: string }
   let toastTimer = null;
@@ -124,6 +149,10 @@
         items: parsed.dsa && parsed.dsa.items && typeof parsed.dsa.items === "object" ? parsed.dsa.items : {},
         dates: parsed.dsa && parsed.dsa.dates && typeof parsed.dsa.dates === "object" ? parsed.dsa.dates : {}
       },
+      interview: {
+        items: parsed.interview && parsed.interview.items && typeof parsed.interview.items === "object" ? parsed.interview.items : {},
+        dates: parsed.interview && parsed.interview.dates && typeof parsed.interview.dates === "object" ? parsed.interview.dates : {}
+      },
       updatedAt: typeof parsed.updatedAt === "string" ? parsed.updatedAt : null
     };
   }
@@ -144,24 +173,28 @@
 
   function loadActiveTab() {
     if (window.location.hash === "#dsa") return "dsa";
+    if (window.location.hash === "#interview") return "interview";
     if (window.location.hash === "#ai") return "ai";
     try {
       const saved = localStorage.getItem(TAB_KEY);
-      return saved === "dsa" ? "dsa" : "ai";
+      return (saved === "dsa" || saved === "interview") ? saved : "ai";
     } catch {
       return "ai";
     }
   }
 
   function setActiveTab(tab) {
-    activeTab = tab === "dsa" ? "dsa" : "ai";
+    activeTab = (tab === "dsa" || tab === "interview") ? tab : "ai";
     try { localStorage.setItem(TAB_KEY, activeTab); } catch {}
     document.getElementById("aiTrackView").classList.toggle("hidden", activeTab !== "ai");
     document.getElementById("dsaTrackView").classList.toggle("hidden", activeTab !== "dsa");
+    document.getElementById("interviewTrackView")?.classList.toggle("hidden", activeTab !== "interview");
     document.getElementById("tabAiBtn").classList.toggle("active", activeTab === "ai");
     document.getElementById("tabDsaBtn").classList.toggle("active", activeTab === "dsa");
+    document.getElementById("tabInterviewBtn")?.classList.toggle("active", activeTab === "interview");
     document.getElementById("tabAiBtn").setAttribute("aria-selected", String(activeTab === "ai"));
     document.getElementById("tabDsaBtn").setAttribute("aria-selected", String(activeTab === "dsa"));
+    document.getElementById("tabInterviewBtn")?.setAttribute("aria-selected", String(activeTab === "interview"));
     updateFabVisibility();
   }
 
@@ -391,6 +424,48 @@
     return lines.join("\n");
   }
 
+  function buildDsaTutorPrompt(prob) {
+    const pat = DSA_PATTERNS.find((x) => x.id === prob.patternId);
+    const isTreeOrGraph = /tree|graph|dfs|bfs|trie|topological|union/i.test(prob.patternTitle || "");
+    const lines = [
+      `Act as my patient, Socratic DSA Tutor for LeetCode #${prob.num}: "${prob.title}" (${prob.difficulty} — Pattern ${prob.patternNumber}: ${prob.patternTitle}).`,
+      ``,
+      `About me: I have a B.Sc. in Mathematics. I am comfortable with Arrays/Hashing, Two Pointers, and Sliding Window, and I build real mastery through tiny visual traces and muscle-memory warmups — NOT by being handed full solutions.`,
+      ``,
+      `## Problem Context`,
+      `- Target complexity: ${prob.complexity}`,
+      `- Why this problem matters: ${prob.why}`,
+      pat && pat.mentalModel ? `- Pattern Mental Model: ${pat.mentalModel}` : "",
+      ``,
+      `## Strict Rules (DO NOT VIOLATE)`,
+      `1. **NEVER give me the full Python solution to LeetCode #${prob.num}!** Even if I struggle, give me a 1-line invariant nudge instead of writing the solution.`,
+      `2. **Start with a tiny visual trace first:** ${isTreeOrGraph ? "Draw a tiny 4-node ASCII tree/graph (different from LeetCode's main example) and trace the recursion stack or queue state step by step so I literally see what happens at each node." : "Walk through a tiny 4-element example by hand showing every pointer/window/map update at each iteration."}`,
+      `3. **Tiny Warmup Before the Real Problem:** Give me 1 miniature prerequisite coding warmup (5–8 lines of Python) to build muscle memory for the exact mechanic (e.g., base case, visited set, or pointer invariant). Wait for me to write it first.`,
+      `4. **Review my draft:** Once I attempt #${prob.num} myself and paste my rough draft, review it like a senior interviewer: check base cases, off-by-one bugs, and time/space complexity.`,
+      ``,
+      `Start with Step 1 (plain-English pattern intuition + tiny 4-item visual trace) and pause for my reply.`
+    ].filter((l, i, arr) => !(l === "" && arr[i - 1] === ""));
+    return lines.join("\n");
+  }
+
+  function buildInterviewCoachPrompt(q) {
+    return [
+      `Act as a Senior AI Engineering Interviewer conducting a 5-minute oral defense with me.`,
+      ``,
+      `## Interview Question (Module ${q.module}: ${q.topic})`,
+      `"${q.question}"`,
+      ``,
+      `## How to Run This Mock Interview`,
+      `1. Wait for ME to give my answer first — do NOT reveal the ideal answer yet.`,
+      `2. Grade my answer bluntly against these key engineering points:`,
+      ...(q.rubric || []).map((r, i) => `   ${i + 1}. ${r}`),
+      `3. Tell me specifically what was strong, what was vague/hand-wavy, and what a senior interviewer would probe next.`,
+      `4. Then hit me with this follow-up question: "${q.followUp}"`,
+      ``,
+      `Ask me the question now and wait for my response.`
+    ].join("\n");
+  }
+
   function platformBadgeHtml(step) {
     const cls = `badge badge-${step.platformKey || "hf-llm"}`;
     return `<span class="${cls}">${escapeHtml(step.platform)}</span>`;
@@ -410,6 +485,10 @@
     const workout = getTodayDsaTarget();
     if (workout) openPatterns.add(workout.problem.patternId);
     else if (DSA_PATTERNS.length) openPatterns.add(DSA_PATTERNS[0].id);
+
+    const iqTarget = getTodayIqTarget();
+    if (iqTarget) openIqModules.add(iqTarget.question.module);
+    else openIqModules.add(1);
   }
 
   // =========================================================================
@@ -887,6 +966,7 @@
 
       <div class="hero-actions">
         <a class="btn btn-primary" href="${escapeHtml(p.url)}" target="_blank" rel="noopener noreferrer">Open on LeetCode ↗</a>
+        <button class="btn btn-tutor" type="button" id="dsaCopyTutorBtn" title="Copy a Socratic DSA tutor prompt (visual trace + warmups, zero solution spoilers)">✦ Copy Tutor Prompt</button>
         <button class="btn btn-secondary" type="button" id="dsaOpenDetailBtn">Notes &amp; History</button>
         ${switchBtn}
       </div>
@@ -911,6 +991,9 @@
     `;
 
     document.getElementById("dsaOpenDetailBtn")?.addEventListener("click", () => openDsaModal(p.id));
+    document.getElementById("dsaCopyTutorBtn")?.addEventListener("click", () => {
+      copyTextToClipboard(buildDsaTutorPrompt(p), `Copied Socratic DSA Tutor Prompt for #${p.num} (no spoilers)!`);
+    });
     document.getElementById("dsaSwitchNewBtn")?.addEventListener("click", () => {
       if (nextNew) {
         dsaFocusOverrideId = nextNew.id;
@@ -1039,6 +1122,491 @@
 
     container.innerHTML = visibleCount === 0
       ? `<div class="empty-state"><p><strong>No matching DSA problems.</strong></p><p>Try clearing your filter or search.</p></div>`
+      : htmlParts.join("");
+  }
+
+  // =========================================================================
+  // INTERVIEW DEFENSE ARENA — ACTIVE RECALL & SPACED REPETITION ENGINE
+  // =========================================================================
+  function getIqRecord(id) {
+    return (state.interview && state.interview.items && state.interview.items[id]) || null;
+  }
+
+  function getIqStatus(id) {
+    const rec = getIqRecord(id);
+    if (!rec || !rec.reps) return "unseen";
+    const today = todayStr();
+    if (rec.nextReview && rec.nextReview <= today) return "due";
+    if (rec.level >= 3) return "mastered";
+    return "learning";
+  }
+
+  function getIqDueList() {
+    const today = todayStr();
+    return ALL_IQ
+      .filter((q) => {
+        const rec = getIqRecord(q.id);
+        return rec && rec.reps > 0 && rec.nextReview && rec.nextReview <= today;
+      })
+      .sort((a, b) => {
+        const ra = getIqRecord(a.id);
+        const rb = getIqRecord(b.id);
+        return (ra.nextReview || "").localeCompare(rb.nextReview || "");
+      });
+  }
+
+  function getIqNextNew() {
+    return ALL_IQ.find((q) => !getIqRecord(q.id) || !getIqRecord(q.id).reps) || null;
+  }
+
+  function getTodayIqTarget() {
+    if (iqFocusOverrideId) {
+      const custom = ALL_IQ.find((q) => q.id === iqFocusOverrideId);
+      if (custom) {
+        const st = getIqStatus(custom.id);
+        return { mode: st === "due" ? "review" : (st === "unseen" ? "new" : "revisit"), question: custom };
+      }
+    }
+    const due = getIqDueList();
+    if (due.length > 0) return { mode: "review", question: due[0], dueCount: due.length };
+    const nextNew = getIqNextNew();
+    if (nextNew) return { mode: "new", question: nextNew, dueCount: 0 };
+
+    const upcoming = [...ALL_IQ].sort((a, b) => {
+      const ra = getIqRecord(a.id);
+      const rb = getIqRecord(b.id);
+      return (ra?.nextReview || "9999").localeCompare(rb?.nextReview || "9999");
+    });
+    return upcoming.length ? { mode: "bonus", question: upcoming[0], dueCount: 0 } : null;
+  }
+
+  function computeIqStreak() {
+    const dates = (state.interview && state.interview.dates) || {};
+    const today = todayStr();
+    let streak = 0;
+    let cursor = dates[today] > 0 ? today : addDays(today, -1);
+    while (dates[cursor] > 0) {
+      streak++;
+      cursor = addDays(cursor, -1);
+    }
+    return streak;
+  }
+
+  function formatTimer(sec) {
+    const s = Math.max(0, sec);
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return `${m}:${String(r).padStart(2, "0")}`;
+  }
+
+  function stopIqTimer() {
+    if (iqTimerInterval) {
+      clearInterval(iqTimerInterval);
+      iqTimerInterval = null;
+    }
+    iqTimerRunning = false;
+  }
+
+  function resetIqTimer(updateDom = true) {
+    stopIqTimer();
+    iqTimerSeconds = 120;
+    if (updateDom) updateIqTimerDom();
+  }
+
+  function updateIqTimerDom() {
+    const disp = document.getElementById("iqTimerDisplay");
+    const btn = document.getElementById("iqTimerToggleBtn");
+    if (disp) {
+      disp.textContent = formatTimer(iqTimerSeconds);
+      disp.classList.toggle("is-low", iqTimerSeconds <= 20 && iqTimerSeconds > 0);
+      disp.classList.toggle("is-done", iqTimerSeconds === 0);
+    }
+    if (btn) {
+      btn.textContent = iqTimerRunning ? "Pause" : (iqTimerSeconds === 0 ? "Restart 2:00" : (iqTimerSeconds < 120 ? "Resume" : "Start 2:00 Timer"));
+    }
+  }
+
+  function toggleIqTimer() {
+    if (iqTimerRunning) {
+      stopIqTimer();
+      updateIqTimerDom();
+      return;
+    }
+    if (iqTimerSeconds <= 0) iqTimerSeconds = 120;
+    iqTimerRunning = true;
+    updateIqTimerDom();
+    iqTimerInterval = setInterval(() => {
+      iqTimerSeconds = Math.max(0, iqTimerSeconds - 1);
+      updateIqTimerDom();
+      if (iqTimerSeconds === 0) {
+        stopIqTimer();
+        updateIqTimerDom();
+        showToast("Time's up! Now reveal the Senior Rubric and grade honestly.");
+      }
+    }, 1000);
+  }
+
+  function recordIqAttempt(questionId, rating) {
+    const q = ALL_IQ.find((item) => item.id === questionId);
+    if (!q) return;
+
+    const today = todayStr();
+    const prev = state.interview.items[questionId] || { reps: 0, level: 0, note: "" };
+    let nextLevel = prev.level || 0;
+    let intervalDays = 1;
+
+    if (rating === "hard") {
+      nextLevel = 0;
+      intervalDays = 1;
+    } else if (rating === "good") {
+      nextLevel = Math.min(Math.max(nextLevel, 1), 2);
+      intervalDays = nextLevel === 1 ? 4 : 7;
+    } else if (rating === "easy") {
+      nextLevel = Math.min((prev.reps > 0 ? nextLevel + 1 : 2), COLD_INTERVALS.length);
+      intervalDays = COLD_INTERVALS[Math.min(nextLevel - 1, COLD_INTERVALS.length - 1)];
+    }
+
+    const nextReview = addDays(today, intervalDays);
+    state.interview.items[questionId] = {
+      reps: (prev.reps || 0) + 1,
+      level: nextLevel,
+      lastPracticed: today,
+      nextReview,
+      lastRating: rating,
+      note: prev.note || ""
+    };
+
+    state.interview.dates[today] = (state.interview.dates[today] || 0) + 1;
+    iqFocusOverrideId = null;
+    iqRevealedId = null;
+    resetIqTimer(false);
+
+    saveState();
+    ensureActiveGroupsOpen();
+    renderAll();
+
+    const msg = rating === "hard"
+      ? `Logged! Q${q.globalIndex} returns tomorrow (1d) so you lock it in.`
+      : `Solid defense! Q${q.globalIndex} scheduled for review in ${intervalDays} days (${nextReview}).`;
+    showToast(msg);
+  }
+
+  function renderIqStats() {
+    const total = ALL_IQ.length;
+    const practiced = ALL_IQ.filter((q) => (getIqRecord(q.id)?.reps || 0) > 0).length;
+    const due = getIqDueList().length;
+    const mastered = ALL_IQ.filter((q) => getIqStatus(q.id) === "mastered").length;
+    const doneToday = (state.interview && state.interview.dates && state.interview.dates[todayStr()]) || 0;
+    const streak = computeIqStreak();
+    const pct = total ? Math.round((practiced / total) * 100) : 0;
+
+    const countEl = document.getElementById("iqPracticedCount");
+    if (!countEl) return;
+    countEl.textContent = `${practiced} / ${total} defended`;
+    document.getElementById("iqPracticedPct").textContent = `${pct}%`;
+    document.getElementById("iqOverallBar").style.width = `${pct}%`;
+    document.getElementById("iqStreakLabel").textContent = `${streak}-day streak`;
+
+    document.getElementById("iqDueVal").textContent = String(due);
+    document.getElementById("iqDueBar").style.width = `${total ? Math.min(100, Math.round((due / Math.max(1, practiced)) * 100)) : 0}%`;
+
+    document.getElementById("iqMasteredVal").textContent = `${mastered}/${total}`;
+    document.getElementById("iqMasteredBar").style.width = `${total ? Math.round((mastered / total) * 100) : 0}%`;
+
+    document.getElementById("iqTodayVal").textContent = String(doneToday);
+    document.getElementById("iqTodayBar").style.width = `${Math.min(100, doneToday * 50)}%`;
+
+    const allPill = document.getElementById("iqAllFilterPill");
+    if (allPill) allPill.textContent = `All (${total})`;
+
+    const tabBadge = document.getElementById("tabInterviewBadge");
+    if (tabBadge) {
+      if (due > 0) {
+        tabBadge.textContent = `${due} due`;
+        tabBadge.classList.add("has-due");
+      } else {
+        tabBadge.textContent = `${practiced}/${total}`;
+        tabBadge.classList.remove("has-due");
+      }
+    }
+  }
+
+  function renderIqTodayCard() {
+    const card = document.getElementById("iqTodayCard");
+    if (!card) return;
+    const target = getTodayIqTarget();
+    if (!target) return;
+
+    const q = target.question;
+    const rec = getIqRecord(q.id);
+    const today = todayStr();
+    const doneToday = (state.interview && state.interview.dates && state.interview.dates[today]) || 0;
+    const isReview = target.mode === "review";
+    const isRevealed = iqRevealedId === q.id;
+    const dueList = getIqDueList();
+    const nextNew = getIqNextNew();
+
+    card.classList.toggle("is-rewrite", isReview);
+
+    const tagText = isReview
+      ? `DUE ORAL DEFENSE · (${dueList.length} DUE)`
+      : (target.mode === "bonus"
+          ? `ALL ${ALL_IQ.length} DEFENDED · BONUS REVIEW`
+          : `INTERVIEW DEFENSE · Q${q.globalIndex} OF ${ALL_IQ.length}`);
+
+    const bannerHtml = doneToday > 0
+      ? `<div class="today-banner">
+           <span>✓ ${doneToday} interview defense${doneToday === 1 ? "" : "s"} logged today — sharp engineers defend out loud daily!</span>
+         </div>`
+      : "";
+
+    const diffBadge = q.difficulty === "Senior"
+      ? `<span class="badge badge-medium">Senior Depth</span>`
+      : `<span class="badge badge-easy">Core Interview</span>`;
+
+    const switchBtn = isReview && nextNew
+      ? `<button class="btn btn-ghost btn-sm" type="button" id="iqSwitchNewBtn">Try New (Q${nextNew.globalIndex})</button>`
+      : (!isReview && dueList.length > 0
+          ? `<button class="btn btn-ghost btn-sm" type="button" id="iqSwitchDueBtn">Back to Due (${dueList.length})</button>`
+          : "");
+
+    const rubricSection = isRevealed
+      ? `
+        <div class="iq-rubric-box">
+          <div class="section-heading" style="color: var(--emerald); margin-bottom: 8px;">Senior Engineer Rubric — Did You Hit These Points?</div>
+          <ul class="iq-rubric-list">
+            ${(q.rubric || []).map((pt) => `<li>${escapeHtml(pt)}</li>`).join("")}
+          </ul>
+          <div class="iq-model-answer">
+            <strong>Model 60-Second Answer:</strong> ${escapeHtml(q.modelAnswer)}
+          </div>
+          <div class="iq-followup">
+            <strong>Bonus Interviewer Follow-Up:</strong> ${escapeHtml(q.followUp)}
+          </div>
+        </div>
+
+        <div class="rating-section">
+          <div class="rating-label">Grade your recall honestly to schedule the next defense:</div>
+          <div class="rating-grid">
+            <button class="rate-btn hard" type="button" data-iq-rate="hard" data-iq-id="${escapeHtml(q.id)}">
+              <strong>Blanked</strong>
+              <span>Forgot / peeked → 1d</span>
+            </button>
+            <button class="rate-btn good" type="button" data-iq-rate="good" data-iq-id="${escapeHtml(q.id)}">
+              <strong>Fuzzy</strong>
+              <span>Missed 1 key point → 4d</span>
+            </button>
+            <button class="rate-btn easy" type="button" data-iq-rate="easy" data-iq-id="${escapeHtml(q.id)}">
+              <strong>Nailed Cold ✓</strong>
+              <span>Hit all points → 7d→30d</span>
+            </button>
+          </div>
+        </div>
+      `
+      : "";
+
+    card.innerHTML = `
+      ${bannerHtml}
+      <div class="hero-eyebrow-row">
+        <span class="next-tag ${isReview ? "rewrite-tag" : ""}">${tagText}</span>
+        <span class="hero-step-meta">Module ${q.module}: ${escapeHtml(q.topic)}</span>
+      </div>
+      <div class="badge-row">
+        ${diffBadge}
+        <span class="badge badge-time">Module ${q.module}</span>
+        ${rec?.reps ? `<span class="badge badge-time">${rec.reps} rep${rec.reps === 1 ? "" : "s"}</span>` : ""}
+      </div>
+
+      <h2 class="hero-title">${escapeHtml(q.question)}</h2>
+
+      <div class="iq-timer-bar">
+        <div class="iq-timer-left">
+          <span class="iq-timer-label">2-Min Defense Timer</span>
+          <span class="iq-timer-display" id="iqTimerDisplay">${formatTimer(iqTimerSeconds)}</span>
+        </div>
+        <div class="iq-timer-actions">
+          <button class="btn btn-secondary btn-sm" type="button" id="iqTimerToggleBtn">${iqTimerRunning ? "Pause" : "Start 2:00 Timer"}</button>
+          <button class="btn btn-ghost btn-sm" type="button" id="iqTimerResetBtn">Reset</button>
+        </div>
+      </div>
+
+      <div class="section-block" style="margin-top: 12px; margin-bottom: 14px;">
+        <label class="field-label" for="iqDraftInput">Step 1: Speak out loud or jot 3 bullet points BEFORE peeking (Auto-saved)</label>
+        <textarea id="iqDraftInput" class="notes-textarea" rows="3" placeholder="Type your rough explanation or key math/architecture points from memory...">${escapeHtml(rec?.note || "")}</textarea>
+      </div>
+
+      <div class="hero-actions">
+        <button class="btn ${isRevealed ? "btn-secondary" : "btn-primary"}" type="button" id="iqToggleRevealBtn">
+          ${isRevealed ? "Hide Rubric & Model Answer" : "Reveal Senior Rubric & Answer →"}
+        </button>
+        <button class="btn btn-tutor" type="button" id="iqCopyCoachBtn" title="Copy a mock-interviewer prompt to practice this question + follow-up with Claude/ChatGPT">✦ Mock Interview Prompt</button>
+        ${switchBtn}
+      </div>
+
+      ${rubricSection}
+    `;
+
+    updateIqTimerDom();
+
+    document.getElementById("iqTimerToggleBtn")?.addEventListener("click", toggleIqTimer);
+    document.getElementById("iqTimerResetBtn")?.addEventListener("click", () => resetIqTimer(true));
+    document.getElementById("iqToggleRevealBtn")?.addEventListener("click", () => {
+      if (iqRevealedId === q.id) {
+        iqRevealedId = null;
+      } else {
+        iqRevealedId = q.id;
+        stopIqTimer();
+      }
+      renderIqTodayCard();
+    });
+    document.getElementById("iqCopyCoachBtn")?.addEventListener("click", () => {
+      copyTextToClipboard(buildInterviewCoachPrompt(q), `Copied Mock Interview Prompt for Q${q.globalIndex}!`);
+    });
+    document.getElementById("iqSwitchNewBtn")?.addEventListener("click", () => {
+      if (nextNew) {
+        iqFocusOverrideId = nextNew.id;
+        iqRevealedId = null;
+        resetIqTimer(false);
+        renderIqTodayCard();
+        renderIqModules();
+      }
+    });
+    document.getElementById("iqSwitchDueBtn")?.addEventListener("click", () => {
+      iqFocusOverrideId = null;
+      iqRevealedId = null;
+      resetIqTimer(false);
+      renderIqTodayCard();
+      renderIqModules();
+    });
+
+    const draftEl = document.getElementById("iqDraftInput");
+    draftEl?.addEventListener("input", () => {
+      if (!state.interview.items[q.id]) state.interview.items[q.id] = { reps: 0, level: 0, note: "" };
+      state.interview.items[q.id].note = draftEl.value;
+      saveState();
+    });
+
+    card.querySelectorAll("[data-iq-rate]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        recordIqAttempt(btn.getAttribute("data-iq-id"), btn.getAttribute("data-iq-rate"));
+      });
+    });
+  }
+
+  function iqMatchesFilter(q) {
+    const st = getIqStatus(q.id);
+    if (iqFilter === "due" && st !== "due") return false;
+    if (iqFilter === "mastered" && st !== "mastered") return false;
+    if (iqFilter.startsWith("mod-")) {
+      const mNum = Number(iqFilter.slice(4));
+      if (q.module !== mNum) return false;
+    }
+
+    if (iqSearch.trim()) {
+      const term = iqSearch.trim().toLowerCase();
+      const hay = [q.topic, q.question, q.modelAnswer, q.followUp, ...(q.rubric || [])].join(" ").toLowerCase();
+      if (!hay.includes(term)) return false;
+    }
+    return true;
+  }
+
+  function renderIqModules() {
+    const container = document.getElementById("iqListContainer");
+    if (!container) return;
+    const target = getTodayIqTarget();
+    const targetId = target ? target.question.id : null;
+    const isFiltering = iqFilter !== "all" || iqSearch.trim().length > 0;
+    const today = todayStr();
+
+    let visibleCount = 0;
+    const htmlParts = [];
+
+    IQ_MODULES.forEach((mod) => {
+      const modQs = ALL_IQ.filter((q) => q.module === mod.num);
+      const filtered = modQs.filter(iqMatchesFilter);
+      if (isFiltering && filtered.length === 0) return;
+
+      visibleCount++;
+      const practicedInMod = modQs.filter((q) => (getIqRecord(q.id)?.reps || 0) > 0).length;
+      const dueInMod = modQs.filter((q) => getIqStatus(q.id) === "due").length;
+      const pct = modQs.length ? Math.round((practicedInMod / modQs.length) * 100) : 0;
+      const isOpen = isFiltering || openIqModules.has(mod.num);
+      const isActiveMod = target && target.question.module === mod.num;
+
+      const rowsHtml = filtered.map((q) => {
+        const rec = getIqRecord(q.id);
+        const st = getIqStatus(q.id);
+        const isTarget = q.id === targetId;
+        const hasNote = Boolean((rec?.note || "").trim());
+
+        let dotClass = "";
+        let dotChar = "";
+        let statusBadge = "";
+        if (st === "mastered") {
+          dotClass = "mastered";
+          dotChar = "✓";
+          const daysLeft = daysBetween(today, rec.nextReview);
+          statusBadge = `<span class="badge badge-mastered">Nailed · next ${daysLeft}d</span>`;
+        } else if (st === "due") {
+          dotClass = "due";
+          dotChar = "↻";
+          statusBadge = `<span class="badge badge-due">Due Review</span>`;
+        } else if (st === "learning") {
+          dotClass = "learning";
+          dotChar = String(rec.reps);
+          const daysLeft = daysBetween(today, rec.nextReview);
+          statusBadge = `<span class="badge badge-review">Review in ${daysLeft}d</span>`;
+        }
+
+        const diffBadge = q.difficulty === "Senior"
+          ? `<span class="badge badge-medium">Senior</span>`
+          : `<span class="badge badge-easy">Core</span>`;
+
+        return `
+          <div class="step-row ${isTarget ? "is-next" : ""}">
+            <button class="dsa-status-dot ${dotClass}" type="button" data-iq-select="${escapeHtml(q.id)}" title="Practice Q${q.globalIndex}">
+              ${dotChar}
+            </button>
+            <div class="step-main" data-iq-select="${escapeHtml(q.id)}">
+              <div class="step-title-line">
+                <span class="step-code">Q${q.globalIndex}</span>
+                <span class="step-title">${escapeHtml(q.question)}</span>
+              </div>
+              <div class="step-meta">
+                ${diffBadge}
+                ${statusBadge}
+                ${rec?.reps ? `<span class="badge badge-time">${rec.reps} rep${rec.reps === 1 ? "" : "s"}</span>` : ""}
+                ${hasNote ? `<span class="note-indicator">✎ Draft</span>` : ""}
+              </div>
+            </div>
+            <button class="btn btn-ghost btn-sm step-open-btn" type="button" data-iq-select="${escapeHtml(q.id)}">Defend</button>
+          </div>
+        `;
+      }).join("");
+
+      htmlParts.push(`
+        <article class="module-card ${isOpen ? "open" : ""} ${isActiveMod ? "is-active-module" : ""}">
+          <button class="module-header" type="button" data-iq-toggle-mod="${mod.num}" aria-expanded="${isOpen}">
+            <div>
+              <div class="module-phase">Module ${mod.num} Defense${dueInMod ? ` · ${dueInMod} due` : ""}</div>
+              <h3 class="module-title">${escapeHtml(mod.title)}</h3>
+              <p class="module-subtitle">${escapeHtml(mod.subtitle)}</p>
+            </div>
+            <div class="module-right">
+              <span class="module-count">${practicedInMod}/${modQs.length}</span>
+              <span class="chevron" aria-hidden="true">▼</span>
+            </div>
+          </button>
+          <div class="module-progress-bar">
+            <div class="progress-fill" style="width: ${pct}%"></div>
+          </div>
+          ${isOpen ? `<div class="module-body">${rowsHtml}</div>` : ""}
+        </article>
+      `);
+    });
+
+    container.innerHTML = visibleCount === 0
+      ? `<div class="empty-state"><p><strong>No matching interview questions.</strong></p><p>Try clearing your filter or search.</p></div>`
       : htmlParts.join("");
   }
 
@@ -1273,6 +1841,7 @@
 
       <div class="btn-row" style="margin-top: 0;">
         <a class="btn btn-primary" href="${escapeHtml(p.url)}" target="_blank" rel="noopener noreferrer">Open #${p.num} on LeetCode ↗</a>
+        <button class="btn btn-tutor btn-sm" type="button" id="modalDsaCopyTutorBtn" title="Copy a Socratic DSA tutor prompt (visual trace + warmups, zero solution spoilers)">✦ Copy Tutor Prompt</button>
         <button class="btn btn-secondary btn-sm" type="button" id="modalPinTodayBtn">Pin as Today's Workout</button>
       </div>
 
@@ -1320,6 +1889,10 @@
       renderDsaPatterns();
       closeDetailModal();
       showToast(`Pinned #${p.num} to Today's Workout.`);
+    });
+
+    document.getElementById("modalDsaCopyTutorBtn")?.addEventListener("click", () => {
+      copyTextToClipboard(buildDsaTutorPrompt(p), `Copied Socratic DSA Tutor Prompt for #${p.num} (no spoilers)!`);
     });
 
     document.getElementById("dsaResetOneBtn")?.addEventListener("click", () => {
@@ -1518,12 +2091,34 @@
       dsaDates[d] = Math.max(Number(loc.dsa.dates[d] || 0), Number(rem.dsa.dates[d] || 0));
     });
 
+    // 6. Merge Interview Arena items & daily counts
+    const iqItems = {};
+    const allIqIds = new Set([...Object.keys(loc.interview.items), ...Object.keys(rem.interview.items)]);
+    allIqIds.forEach((id) => {
+      const a = loc.interview.items[id];
+      const b = rem.interview.items[id];
+      if (a && !b) { iqItems[id] = { ...a }; return; }
+      if (b && !a) { iqItems[id] = { ...b }; return; }
+      let winner = a;
+      if ((b.reps || 0) > (a.reps || 0)) winner = b;
+      else if ((b.reps || 0) === (a.reps || 0) && String(b.lastPracticed || "") > String(a.lastPracticed || "")) winner = b;
+      const note = (preferRemote ? b.note : a.note) || a.note || b.note || "";
+      iqItems[id] = { ...winner, note };
+    });
+
+    const iqDates = {};
+    const allIqDates = new Set([...Object.keys(loc.interview.dates), ...Object.keys(rem.interview.dates)]);
+    allIqDates.forEach((d) => {
+      iqDates[d] = Math.max(Number(loc.interview.dates[d] || 0), Number(rem.interview.dates[d] || 0));
+    });
+
     return {
       completed,
       tombstones,
       checklists,
       notes,
       dsa: { items: dsaItems, dates: dsaDates },
+      interview: { items: iqItems, dates: iqDates },
       updatedAt: new Date(Math.max(locTime, remTime, Date.now())).toISOString()
     };
   }
@@ -1756,10 +2351,14 @@
     const fab = document.getElementById("jumpNextBtn");
     const heroEl = activeTab === "dsa"
       ? document.getElementById("dsaTodayCard")
-      : document.getElementById("nextUpCard");
+      : (activeTab === "interview"
+          ? document.getElementById("iqTodayCard")
+          : document.getElementById("nextUpCard"));
     if (!heroEl) return;
     const rect = heroEl.getBoundingClientRect();
-    fab.textContent = activeTab === "dsa" ? "↑ Today's DSA" : "↑ Next Up";
+    fab.textContent = activeTab === "dsa"
+      ? "↑ Today's DSA"
+      : (activeTab === "interview" ? "↑ Today's Defense" : "↑ Next Up");
     fab.classList.toggle("hidden", rect.bottom > 80);
   }
 
@@ -1770,12 +2369,16 @@
     renderDsaStats();
     renderDsaTodayCard();
     renderDsaPatterns();
+    renderIqStats();
+    renderIqTodayCard();
+    renderIqModules();
   }
 
   function bindEvents() {
     // Primary Tabs
     document.getElementById("tabAiBtn").addEventListener("click", () => setActiveTab("ai"));
     document.getElementById("tabDsaBtn").addEventListener("click", () => setActiveTab("dsa"));
+    document.getElementById("tabInterviewBtn")?.addEventListener("click", () => setActiveTab("interview"));
 
     // AI Track delegation
     document.getElementById("modulesContainer").addEventListener("click", (e) => {
@@ -1838,6 +2441,42 @@
     document.getElementById("dsaSearchInput").addEventListener("input", (e) => {
       dsaSearch = e.target.value;
       renderDsaPatterns();
+    });
+
+    // Interview Arena delegation
+    document.getElementById("iqListContainer")?.addEventListener("click", (e) => {
+      const modBtn = e.target.closest("[data-iq-toggle-mod]");
+      if (modBtn) {
+        const mNum = Number(modBtn.getAttribute("data-iq-toggle-mod"));
+        if (openIqModules.has(mNum)) openIqModules.delete(mNum);
+        else openIqModules.add(mNum);
+        renderIqModules();
+        return;
+      }
+      const selBtn = e.target.closest("[data-iq-select]");
+      if (selBtn) {
+        const qId = selBtn.getAttribute("data-iq-select");
+        iqFocusOverrideId = qId;
+        iqRevealedId = null;
+        resetIqTimer(false);
+        renderIqTodayCard();
+        renderIqModules();
+        document.getElementById("iqTodayCard")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    });
+
+    document.getElementById("iqFilterPills")?.addEventListener("click", (e) => {
+      const btn = e.target.closest(".pill");
+      if (!btn) return;
+      document.querySelectorAll("#iqFilterPills .pill").forEach((p) => p.classList.remove("active"));
+      btn.classList.add("active");
+      iqFilter = btn.getAttribute("data-iq-filter");
+      renderIqModules();
+    });
+
+    document.getElementById("iqSearchInput")?.addEventListener("input", (e) => {
+      iqSearch = e.target.value;
+      renderIqModules();
     });
 
     // Theme
@@ -1952,7 +2591,11 @@
       saveState();
       openModules.clear();
       openPatterns.clear();
+      openIqModules.clear();
       dsaFocusOverrideId = null;
+      iqFocusOverrideId = null;
+      iqRevealedId = null;
+      resetIqTimer(false);
       ensureActiveGroupsOpen();
       renderAll();
       closeSyncModal();

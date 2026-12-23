@@ -1227,8 +1227,8 @@ code {
 
 .track-tabs {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
   background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: 14px;
@@ -1698,15 +1698,127 @@ code {
   overflow-y: auto;
 }
 
+/* Interview Defense Arena UI */
+.hero-card.iq-hero {
+  background: linear-gradient(155deg, color-mix(in srgb, var(--violet) 12%, var(--bg-card)), var(--bg-card) 60%);
+  border-color: color-mix(in srgb, var(--violet) 38%, var(--border));
+}
+
+.hero-card.iq-hero.is-rewrite {
+  background: linear-gradient(155deg, color-mix(in srgb, var(--amber) 13%, var(--bg-card)), var(--bg-card) 58%);
+  border-color: color-mix(in srgb, var(--amber) 45%, var(--border));
+}
+
+.iq-timer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 13px;
+  border-radius: 12px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  margin-top: 10px;
+}
+
+.iq-timer-left {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.iq-timer-label {
+  font-size: 0.74rem;
+  font-weight: 750;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.iq-timer-display {
+  font-family: var(--font-mono);
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.iq-timer-display.is-low {
+  color: var(--amber);
+}
+
+.iq-timer-display.is-done {
+  color: var(--rose);
+}
+
+.iq-timer-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.iq-rubric-box {
+  margin-top: 16px;
+  padding: 14px 15px;
+  border-radius: 13px;
+  background: var(--bg-subtle);
+  border: 1px solid color-mix(in srgb, var(--emerald) 35%, var(--border));
+}
+
+.iq-rubric-list {
+  margin: 0 0 12px;
+  padding-left: 18px;
+  font-size: 0.88rem;
+  color: var(--text-soft);
+}
+
+.iq-rubric-list li {
+  margin-bottom: 6px;
+}
+
+.iq-model-answer {
+  padding: 11px 13px;
+  border-radius: 10px;
+  background: var(--emerald-bg);
+  border: 1px solid color-mix(in srgb, var(--emerald) 32%, transparent);
+  font-size: 0.87rem;
+  line-height: 1.55;
+  color: var(--text);
+  margin-bottom: 10px;
+}
+
+.iq-model-answer strong {
+  color: var(--emerald);
+}
+
+.iq-followup {
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--violet-bg);
+  border: 1px solid color-mix(in srgb, var(--violet) 32%, transparent);
+  font-size: 0.84rem;
+  color: var(--text-soft);
+}
+
+.iq-followup strong {
+  color: var(--violet);
+}
+
 @media (max-width: 480px) {
   .playground-nav-btn {
     padding: 0 9px;
     font-size: 0.75rem;
   }
   .track-tab {
-    font-size: 0.8rem;
-    padding: 9px 6px;
-    gap: 5px;
+    flex-direction: column;
+    font-size: 0.76rem;
+    padding: 8px 4px;
+    gap: 3px;
+  }
+  .tab-badge {
+    font-size: 0.66rem;
+    padding: 1px 6px;
   }
   .rating-grid {
     grid-template-columns: 1fr;

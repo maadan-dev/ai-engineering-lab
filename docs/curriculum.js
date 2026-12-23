@@ -365,7 +365,9 @@ window.AI_LAB_CURRICULUM = [
           label: "Open Lab 02 Spec on GitHub",
           url: "https://github.com/maadan-dev/ai-engineering-lab/blob/main/labs/02-agent-from-scratch/README.md"
         },
-        extraLinks: [],
+        extraLinks: [
+          { label: "Lab 02B: 8 Offline HTTP & LLM API Drills (GitHub)", url: "https://github.com/maadan-dev/ai-engineering-lab/tree/main/labs/02b-http-api-drills" }
+        ],
         buildSpec: {
           folder: "labs/02-agent-from-scratch",
           readmeUrl: "https://github.com/maadan-dev/ai-engineering-lab/blob/main/labs/02-agent-from-scratch/README.md",
