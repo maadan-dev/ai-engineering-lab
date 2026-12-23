@@ -1637,6 +1637,67 @@ code {
   border-top: 1px dashed var(--border);
 }
 
+/* AI Tutor Prompt Button & Modal Card */
+.btn-tutor {
+  background: var(--violet-bg);
+  color: var(--violet);
+  border: 1px solid color-mix(in srgb, var(--violet) 45%, transparent);
+}
+
+.btn-tutor:hover {
+  background: color-mix(in srgb, var(--violet) 22%, transparent);
+  border-color: var(--violet);
+  text-decoration: none;
+}
+
+.tutor-card {
+  margin: 14px 0;
+  padding: 13px 14px;
+  border-radius: 13px;
+  background: var(--violet-bg);
+  border: 1px solid color-mix(in srgb, var(--violet) 36%, transparent);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tutor-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.tutor-card-sub {
+  margin: 3px 0 0;
+  font-size: 0.78rem;
+  color: var(--text-soft);
+}
+
+.tutor-preview summary {
+  cursor: pointer;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--violet);
+}
+
+.tutor-prompt-pre {
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  line-height: 1.5;
+  color: var(--text-soft);
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
 @media (max-width: 480px) {
   .playground-nav-btn {
     padding: 0 9px;

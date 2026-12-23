@@ -190,6 +190,207 @@
     toastTimer = setTimeout(() => el.classList.add("hidden"), 2600);
   }
 
+  function copyTextToClipboard(text, successMsg) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text)
+        .then(() => showToast(successMsg))
+        .catch(() => fallbackCopy(text, successMsg));
+    } else {
+      fallbackCopy(text, successMsg);
+    }
+  }
+
+  function fallbackCopy(text, successMsg) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand("copy");
+      showToast(successMsg);
+    } catch {
+      showToast("Could not copy automatically — select and copy manually.");
+    } finally {
+      document.body.removeChild(ta);
+    }
+  }
+
+  // Curated per-step muscle-memory drills & noise filters for Modules 3–6 (and core steps)
+  const STEP_TUTOR_EXTRAS = {
+    "m3-s1": {
+      skipNoise: "Skip vendor-specific cloud setup boilerplate; focus on embeddings, distance metrics (cosine vs L2 vs dot), metadata filtering, and why HNSW beats brute-force scan.",
+      drills: [
+        "Given 4 tiny 2D document vectors and 1 query vector, compute both Euclidean distance and cosine similarity in pure Python.",
+        "Filter a list of chunk dicts by metadata (e.g., category == 'finance') BEFORE ranking Top-2.",
+        "Explain with concrete numbers why brute-force scan works at N=5,000 but needs HNSW at N=5,000,000."
+      ]
+    },
+    "m3-s2": {
+      skipNoise: "Skip PyTorch tensor / CLS-pooling / GPU .to(device) boilerplate for now (covered cleanly in Module 4). Focus 100% on the semantic search flow: text -> embedding vector -> FAISS index -> Top-K nearest neighbors.",
+      drills: [
+        "Write a tiny pure-NumPy Top-K nearest-neighbor search over a (10, 4) normalized matrix and trace every shape.",
+        "Show one concrete query where exact keyword search beats dense embeddings (e.g., error code 'ERR-4092') and one where dense beats keyword (synonyms)."
+      ]
+    },
+    "m3-s3": {
+      skipNoise: "Skip memorizing smolagents/LlamaIndex wrapper classes; focus on the architecture difference between naive static RAG and Agentic RAG (query rewriting + tool-driven retrieval + self-correction).",
+      drills: [
+        "Trace a 2-step Agentic RAG flow where query #1 returns irrelevant chunks and the agent rewrites query #2.",
+        "Write a tiny Python function that decides whether retrieved chunks have enough evidence or should return 'Insufficient context' instead of hallucinating."
+      ]
+    },
+    "m3-s4": {
+      skipNoise: "Skip enterprise observability platform setup; focus on retrieval metrics (Recall@k, MRR@k), faithfulness vs. relevance, and slice-based evaluation.",
+      drills: [
+        "Compute Recall@3, Recall@5, and MRR@5 by hand and in Python for 3 toy queries (including a 0-hit query).",
+        "Given 4 queries across 'exact_code' and 'semantic' slices, compute per-slice averages and show how an overall average hides a broken slice."
+      ]
+    },
+    "m3-s5": {
+      skipNoise: "Do NOT write any Lab 03 solution files for me. Drill the building blocks on tiny toy data first so I can write ingest.py, retriever.py, and evaluate.py myself.",
+      drills: [
+        "Drill 1: Split a 25-word sentence into overlapping windows of max 10 words with 3-word overlap (verify the last word is never dropped).",
+        "Drill 2: Compute Reciprocal Rank Fusion (1 / (60 + rank)) by hand on two 3-item ranked lists with a tie.",
+        "Drill 3: Write Recall@k and MRR@k from scratch on toy ID lists."
+      ]
+    },
+    "m4-s1": {
+      skipNoise: "Skip memorization of dozens of model checkpoints; focus on how AutoTokenizer turns text into input_ids + attention_mask, and how AutoModel outputs raw logits (NOT probabilities!).",
+      drills: [
+        "Trace shapes step-by-step: batch of 2 sentences -> padded input_ids (2, T) -> attention_mask (2, T) -> logits (2, num_classes).",
+        "Explain why padding tokens need attention_mask = 0 during pooling or attention."
+      ]
+    },
+    "m4-s2": {
+      skipNoise: "Skip memorizing every TrainingArguments flag; focus on dynamic padding (collate_fn), train/val/test leakage prevention, and why DataLoader batches variable-length sequences.",
+      drills: [
+        "Write a pure-Python pad_batch function that pads [[2,3,4], [5]] to equal length with pad_id=0 and builds its 1/0 mask.",
+        "Write a stratified split over 20 toy labels and verify 0 index overlap between train/val/test."
+      ]
+    },
+    "m4-s3": {
+      skipNoise: "Focus intensely on the exact 5-line PyTorch training step and what breaks if you forget each line (model.train/eval, zero_grad, backward, clip_grad_norm, step, torch.no_grad).",
+      drills: [
+        "Walk through a 1-batch forward + backward + weight update step on a tiny 2-layer PyTorch nn.Module.",
+        "Diagnose 3 synthetic train_loss vs val_loss curves (underfitting, overfitting, healthy) and name the exact lever to fix each."
+      ]
+    },
+    "m4-s4": {
+      skipNoise: "Skip cloud MLOps infrastructure; focus on reproducible local MLflow logging, Macro-F1 vs. raw accuracy on imbalanced classes, and high-confidence error analysis.",
+      drills: [
+        "Compute Macro-F1 by hand and in Python on an imbalanced 5-sample dataset where raw accuracy is 60% but Macro-F1 exposes class collapse.",
+        "Sort 5 toy predictions to extract the top-2 highest-confidence mistakes."
+      ]
+    },
+    "m4-s5": {
+      skipNoise: "Do NOT write Lab 04 solution code for me — guide me through small prerequisite drills and PR-review my drafts of data.py, model.py, train.py, and error_analysis.py.",
+      drills: [
+        "Drill 1: Masked mean pooling over a (2, 4, 8) tensor using a (2, 4) attention_mask.",
+        "Drill 2: Sanity-check overfit a single 8-row batch to loss < 0.05."
+      ]
+    },
+    "m5-s1": {
+      skipNoise: "Focus on next-token prediction as classification over vocab_size, log-likelihood / cross-entropy starting at ln(V), and embedding lookup tables.",
+      drills: [
+        "Verify why an untrained uniform model over V=64 tokens starts at loss ln(64) ≈ 4.16.",
+        "Build a tiny bigram count table in pure Python and sample 10 characters."
+      ]
+    },
+    "m5-s2": {
+      skipNoise: "Skip Hugging Face Rust tokenizer internals; focus 100% on byte-level BPE (UTF-8 bytes 0..255 -> count adjacent pairs -> merge most frequent -> apply merges in exact training order).",
+      drills: [
+        "Write a pure-Python function count_pairs(ids) and merge_pair(ids, pair, new_id) on 'aaabdaaabac'.",
+        "Verify why applying merges in training priority order (lowest new_id first) matters during encode()."
+      ]
+    },
+    "m5-s3": {
+      skipNoise: "Focus deeply on tensor shapes (B, T, C) -> (B, nh, T, hs), scaled dot-product Q @ K.T / sqrt(hs), and why causal -inf masking MUST happen BEFORE softmax.",
+      drills: [
+        "Trace every tensor shape transition inside CausalSelfAttention for B=2, T=8, C=32, nh=4.",
+        "Show on a 3x3 matrix why setting future weights to -inf BEFORE softmax differs from zeroing AFTER softmax."
+      ]
+    },
+    "m5-s4": {
+      skipNoise: "Do NOT write Lab 05 solution code for me — walk me through prerequisite shape drills and PR-review my bpe.py and gpt.py drafts.",
+      drills: [
+        "Drill 1: Write a tiny causality test proving mutating token t+1 leaves logits 0..t unchanged.",
+        "Drill 2: Implement temperature + top-k filtering on a 1D logit vector."
+      ]
+    },
+    "m6-s1": {
+      skipNoise: "Focus on chat templates (system/user/assistant roles), loss masking on prompt tokens vs. assistant completion tokens, and why strict structured-output tasks need objective grading.",
+      drills: [
+        "Inspect a formatted chat-template string and identify which tokens get loss computed.",
+        "Write a small JSON-fence stripper + Pydantic validator that returns None instead of crashing on malformed LLM output."
+      ]
+    },
+    "m6-s2": {
+      skipNoise: "Focus on the linear algebra of LoRA (ΔW = B @ A, why B initializes to 0 and A randomly), parameter savings calculation, and LoRA vs. QLoRA (4-bit NF4) trade-offs.",
+      drills: [
+        "Compute trainable LoRA parameters by hand for W in R^{4096 x 4096} with rank r=8 across 4 projections x 32 layers.",
+        "Decide for 3 concrete product scenarios whether to use Prompting, RAG, or LoRA fine-tuning — and justify why."
+      ]
+    },
+    "m6-s4": {
+      skipNoise: "Focus on the 3 ML test types (Minimum Functionality, Invariance, Directional), train/eval leakage checks, and FastAPI Pydantic contracts with offline stub predictors.",
+      drills: [
+        "Write a text normalizer + train/eval duplicate leakage detector catching whitespace/casing duplicates.",
+        "Design 1 Minimum Functionality, 1 Invariance, and 1 Directional test for a ticket-routing model."
+      ]
+    }
+  };
+
+  function buildTutorPrompt(step) {
+    const extra = STEP_TUTOR_EXTRAS[step.id] || null;
+    const isBuild = step.type === "build";
+    const lines = [
+      `Act as my patient, rigorous Senior AI Engineering Tutor for Step ${step.code}: "${step.title}" (${step.platform} — Module ${step.moduleNumber}: ${step.moduleTitle}).`,
+      ``,
+      `About me: I have a B.Sc. in Mathematics and learn best through worked examples, small muscle-memory coding drills, and explaining concepts in plain English — NOT by skimming or blind copy-pasting.`,
+      ``,
+      `## Context for This Step`,
+      step.intro,
+      ``,
+      `## Must-Master Concepts`,
+      ...(step.focusPoints || []).map((pt) => `- ${pt}`),
+    ];
+
+    if (extra && extra.skipNoise) {
+      lines.push(``, `## What to Skip / Keep Light For Now`, `- ${extra.skipNoise}`);
+    }
+
+    if (isBuild && step.buildSpec) {
+      lines.push(
+        ``,
+        `## Target Lab Spec (${step.buildSpec.folder})`,
+        `- Goal: ${step.buildSpec.goal}`,
+        `- Strict Rule: NEVER write or dump the full lab solution code for me! Only warm me up with tiny toy-data drills and do Senior-Engineer PR reviews on rough drafts I write myself.`
+      );
+    }
+
+    if (extra && extra.drills && extra.drills.length) {
+      lines.push(``, `## Practical Muscle-Memory Drills to Walk Me Through`);
+      extra.drills.forEach((d, i) => lines.push(`${i + 1}. ${d}`));
+    }
+
+    lines.push(
+      ``,
+      `## How to Teach Me (Follow Strictly — ONE Stage at a Time, Wait for My Reply!)`,
+      `1. **Plain-English Intuition First:** Teach the most important concept(s) from first principles using concrete numbers before textbook jargon.`,
+      `2. **Worked Example:** Trace 1 small concrete example step by step so I see every intermediate value/shape.`,
+      `3. **Tiny Coding Warmups (Muscle Memory):** Give me 2–3 small Python coding exercises one at a time (starting easy). Let ME write the first draft — never hand me the answer first. Review my draft like a senior engineer PR and ask me "why?" on key lines.`,
+      `4. **Mastery Check:** Before we finish, quiz me with 2 plain-English recall questions to prove I own this without looking at notes.`,
+      ``,
+      `Reference material: ${step.primaryLink ? step.primaryLink.url : CONFIG.repoUrl}`,
+      ``,
+      `Start with Stage 1 now (keep it crisp and clear, then pause for my response).`
+    );
+
+    return lines.join("\n");
+  }
+
   function platformBadgeHtml(step) {
     const cls = `badge badge-${step.platformKey || "hf-llm"}`;
     return `<span class="${cls}">${escapeHtml(step.platform)}</span>`;
@@ -303,6 +504,7 @@
       </div>
       <div class="hero-actions">
         ${primaryActionHtml}
+        <button class="btn btn-tutor" type="button" id="heroCopyTutorBtn" title="Copy a tailored Claude/ChatGPT tutor prompt for this step">✦ Copy Tutor Prompt</button>
         <button class="btn btn-success" type="button" id="heroMarkDoneBtn">✓ Mark Done &amp; Next</button>
         <button class="btn btn-ghost" type="button" id="heroDetailsBtn">Notes &amp; Details</button>
       </div>
@@ -311,6 +513,9 @@
 
     document.getElementById("heroOpenSpecBtn")?.addEventListener("click", () => openAiModal(next.id));
     document.getElementById("heroDetailsBtn")?.addEventListener("click", () => openAiModal(next.id));
+    document.getElementById("heroCopyTutorBtn")?.addEventListener("click", () => {
+      copyTextToClipboard(buildTutorPrompt(next), `Copied AI Tutor Prompt for ${next.code}! Paste into Claude/ChatGPT.`);
+    });
     document.getElementById("heroMarkDoneBtn")?.addEventListener("click", () => toggleComplete(next.id, true));
   }
 
@@ -932,6 +1137,23 @@
     `;
 
     const noteVal = state.notes[step.id] || "";
+    const tutorPromptText = buildTutorPrompt(step);
+    const tutorCardHtml = `
+      <div class="tutor-card">
+        <div class="tutor-card-head">
+          <div>
+            <div class="section-heading" style="color: var(--violet); margin: 0;">✦ AI Tutor Prompt (Claude / ChatGPT / Gemini)</div>
+            <p class="tutor-card-sub">Teaches only the core theory + worked examples + 2–3 tiny muscle-memory drills (no lab spoilers).</p>
+          </div>
+          <button class="btn btn-tutor btn-sm" type="button" id="modalCopyTutorBtn">Copy Prompt</button>
+        </div>
+        <details class="tutor-preview">
+          <summary>Preview tailored prompt for ${escapeHtml(step.code)}</summary>
+          <pre class="tutor-prompt-pre">${escapeHtml(tutorPromptText)}</pre>
+        </details>
+      </div>
+    `;
+
     document.getElementById("stepModalBody").innerHTML = `
       <h2 class="modal-step-title" id="modalStepTitle">${escapeHtml(step.code)} · ${escapeHtml(step.title)}</h2>
       <p class="modal-desc">${escapeHtml(step.intro)}</p>
@@ -943,6 +1165,7 @@
         </ul>
       </div>
 
+      ${tutorCardHtml}
       ${linksHtml}
       ${buildSpecHtml}
 
@@ -967,6 +1190,10 @@
       state.notes[step.id] = noteEl.value;
       saveState();
       renderModules();
+    });
+
+    document.getElementById("modalCopyTutorBtn")?.addEventListener("click", () => {
+      copyTextToClipboard(tutorPromptText, `Copied AI Tutor Prompt for ${step.code}! Paste into Claude/ChatGPT.`);
     });
 
     document.querySelectorAll("[data-check-step]").forEach((cb) => {
