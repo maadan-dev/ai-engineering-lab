@@ -40,8 +40,44 @@ def split_with_overlap(
       consecutive chunks share ``overlap_words`` overlapping words and every
       chunk has ``<= max_words`` words without dropping the tail.
     """
-    raise NotImplementedError("TODO(Lab 03): Implement split_with_overlap in ingest.py")
+    if max_words <= 0 or overlap_words < 0 or overlap_words >= max_words:
+        raise ValueError(
+          f"Expected valid max_words and overlap_words, got size={max_words}, overlap={overlap_words}"
+        )
+    words = text.split()
+    if not words:
+        return []
+    result = []
+    curr = []
+    for word in words:
+        if len(curr) == max_words:
+            result.append(" ".join(curr))
+            curr = curr[max_words - overlap_words:]
+        curr.append(word)
+    if curr:
+        result.append(" ".join(curr))
+    return result
 
+def split_sections(markdown_text: str) -> list[tuple[str, str]]:
+    sections: list[tuple[str, str]] = []
+    section = "Introduction"
+    body_lines: list[str] = []
+
+    def flush() -> None:
+        body = "\n".join(body_lines).strip()
+        if body:
+            sections.append((section, body))
+
+    for line in markdown_text.splitlines():
+        if line.startswith(("# ", "## ", "### ")):
+            flush()
+            section = line.lstrip("#").strip()
+            body_lines = []
+        else:
+            body_lines.append(line)
+
+    flush()
+    return sections
 
 def chunk_markdown_document(
     doc_id: str,
@@ -63,8 +99,29 @@ def chunk_markdown_document(
       sequential 0-based ``chunk_index`` across the document.
     - Populate ``metadata`` with at least ``doc_id``, ``section``, and ``category``.
     """
-    raise NotImplementedError("TODO(Lab 03): Implement chunk_markdown_document in ingest.py")
+    chunks = []
+    chunk_idx = 0
+    for section, body in split_sections(markdown_text):
+        for text in split_with_overlap(body, max_words=max_words, overlap_words=overlap_words):
+            chunks.append(
+                  Chunk(
+                  chunk_id=f"{doc_id}::chunk_{chunk_idx}",
+                  doc_id=doc_id,
+                  section=section,
+                  category=category,
+                  chunk_index=chunk_idx,
+                  text=text,
+                  metadata={
+                      "doc_id": doc_id,
+                      "section": section,
+                      "category": category
+                  }
+              )
+            )
+            chunk_idx += 1
+    return chunks
 
+    
 
 def load_corpus_chunks(
     corpus_dir: Path,
