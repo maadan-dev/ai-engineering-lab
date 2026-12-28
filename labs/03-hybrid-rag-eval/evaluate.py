@@ -17,7 +17,14 @@ def recall_at_k(retrieved_ids: Sequence[str], expected_ids: Sequence[str], k: in
     - Deduplicate ``retrieved_ids[:k]`` and ``expected_ids`` when counting hits.
     - Return a float in ``[0.0, 1.0]``.
     """
-    raise NotImplementedError("TODO(Lab 03): Implement recall_at_k in evaluate.py")
+    if k <= 0:
+        raise ValueError("k should be positive")
+    if not expected_ids:
+        return 0.0
+    retrieved_set = set(retrieved_ids[:k])
+    expected_set = set(expected_ids)
+    common = retrieved_set & expected_set
+    return len(common) / len(expected_set)
 
 
 def mrr_at_k(retrieved_ids: Sequence[str], expected_ids: Sequence[str], k: int = 5) -> float:
@@ -28,8 +35,14 @@ def mrr_at_k(retrieved_ids: Sequence[str], expected_ids: Sequence[str], k: int =
     - ``rank`` is 1-based (rank 1 -> 1.0, rank 2 -> 0.5, rank 3 -> 1/3, ...).
     - Return ``0.0`` if no expected ID appears in ``retrieved_ids[:k]``.
     """
-    raise NotImplementedError("TODO(Lab 03): Implement mrr_at_k in evaluate.py")
-
+    if k <= 0:
+        raise ValueError("k should be positive")
+    expected_set = set(expected_ids)
+    for rank, r in enumerate(retrieved_ids[:k], start=1):
+        if r in expected_set:
+            return 1.0 / rank
+    return 0.0
+        
 
 def summarize_eval_results(
     records: Sequence[dict],

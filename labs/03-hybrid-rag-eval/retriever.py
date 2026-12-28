@@ -39,8 +39,21 @@ def reciprocal_rank_fusion(
       by ascending ``chunk_id`` (lexicographical order).
     - If ``top_k`` is provided, return at most ``top_k`` ``(chunk_id, score)`` tuples.
     """
-    raise NotImplementedError("TODO(Lab 03): Implement reciprocal_rank_fusion in retriever.py")
+    if k_rrf <= 0:
+        raise ValueError(f"k_rrf must be positive, got {k_rrf}")
 
+    scores: dict[str, float] = {}
+
+    for ranked in ranked_lists:
+        seen: set[str] = set()
+        for rank, chunk_id in enumerate(ranked, start=1):
+            if chunk_id in seen:
+                continue
+            seen.add(chunk_id)
+            scores[chunk_id] = scores.get(chunk_id, 0.0) + 1.0 / (k_rrf + rank)
+
+    fused = sorted(scores.items(), key=lambda item: (-item[1], item[0]))
+    return fused[:top_k]
 
 class HybridRetriever:
     """Unified interface supporting ``dense``, ``bm25``, ``hybrid``, and ``hybrid_rerank``.

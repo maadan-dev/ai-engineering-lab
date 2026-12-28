@@ -129,4 +129,16 @@ def load_corpus_chunks(
     overlap_words: int = 20,
 ) -> list[Chunk]:
     """Load and chunk all ``.md`` and ``.txt`` files in ``corpus_dir`` (sorted by filename)."""
-    raise NotImplementedError("TODO(Lab 03): Implement load_corpus_chunks in ingest.py")
+    chunks: list[Chunk] = []
+    for file_path in sorted(corpus_dir.iterdir(), key=lambda p: p.name):
+        if file_path.is_file() and file_path.suffix.lower() in {".md", ".txt"}:
+            text = file_path.read_text(encoding="utf-8")
+            doc_chunks = chunk_markdown_document(
+                doc_id=file_path.stem,
+                markdown_text=text,
+                max_words=max_words,
+                overlap_words=overlap_words,
+            )
+            chunks.extend(doc_chunks)
+
+    return chunks
