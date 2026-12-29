@@ -1,0 +1,1157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>AI Engineering Field Guide — Modules 1–3 (Steps 1.1–3.5)</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 11mm 13mm 13mm 13mm;
+      @bottom-left {
+        content: "AI Engineering Field Guide · Modules 1–3 (Steps 1.1–3.5)";
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Arial, sans-serif;
+        font-size: 7.5pt;
+        color: #64748b;
+      }
+      @bottom-right {
+        content: "Page " counter(page) " of " counter(pages);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Arial, sans-serif;
+        font-size: 7.5pt;
+        color: #64748b;
+        font-weight: 600;
+      }
+    }
+
+    @page :first {
+      @bottom-left { content: none; }
+      @bottom-right { content: none; }
+    }
+
+    :root {
+      --ink: #0f172a;
+      --ink-soft: #334155;
+      --muted: #64748b;
+      --line: #cbd5e1;
+      --line-light: #e2e8f0;
+      --bg-soft: #f8fafc;
+      --sky: #0284c7;
+      --sky-bg: #e0f2fe;
+      --emerald: #059669;
+      --emerald-bg: #d1fae5;
+      --violet: #6d28d9;
+      --violet-bg: #ede9fe;
+      --amber: #b45309;
+      --amber-bg: #fef3c7;
+      --rose: #be123c;
+      --rose-bg: #ffe4e6;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      color: var(--ink);
+      font-size: 8.7pt;
+      line-height: 1.41;
+      background: #ffffff;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    .page-break {
+      page-break-before: always;
+      break-before: page;
+    }
+
+    .avoid-break {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    /* ================= COVER PAGE ================= */
+    .cover {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 256mm;
+      padding: 6mm 2mm 4mm;
+    }
+
+    .cover-top {
+      border-top: 5px solid var(--sky);
+      padding-top: 12mm;
+    }
+
+    .cover-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 8.5pt;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--sky);
+      margin-bottom: 5mm;
+    }
+
+    .cover-title {
+      font-size: 30pt;
+      line-height: 1.1;
+      letter-spacing: -0.03em;
+      margin: 0 0 4mm;
+      color: var(--ink);
+      font-weight: 850;
+    }
+
+    .cover-subtitle {
+      font-size: 13pt;
+      line-height: 1.4;
+      color: var(--ink-soft);
+      margin: 0 0 8mm;
+      max-width: 155mm;
+    }
+
+    .cover-meta-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10mm;
+    }
+
+    .cover-pill {
+      display: inline-block;
+      font-size: 8pt;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--bg-soft);
+      color: var(--ink-soft);
+    }
+
+    .cover-pill.sky { background: var(--sky-bg); border-color: #7dd3fc; color: #0369a1; }
+    .cover-pill.emerald { background: var(--emerald-bg); border-color: #6ee7b7; color: #047857; }
+    .cover-pill.violet { background: var(--violet-bg); border-color: #c4b5fd; color: #5b21b6; }
+
+    .diagram-box {
+      border: 1px solid var(--line);
+      background: var(--bg-soft);
+      border-radius: 10px;
+      padding: 8px 11px;
+      margin: 6px 0 8px;
+      break-inside: avoid;
+    }
+
+    .diagram-caption {
+      font-size: 7.8pt;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .toc-box {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px 16px;
+      background: #ffffff;
+    }
+
+    .toc-title {
+      font-size: 9pt;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink);
+      margin: 0 0 8px;
+      border-bottom: 1px solid var(--line-light);
+      padding-bottom: 4px;
+    }
+
+    .toc-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px 18px;
+      font-size: 8.5pt;
+    }
+
+    .toc-item {
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 1px dotted var(--line-light);
+      padding-bottom: 2px;
+      color: var(--ink-soft);
+    }
+
+    .toc-item strong { color: var(--ink); }
+    .toc-item span.code { font-family: var(--font-mono); color: var(--sky); font-weight: 700; font-size: 7.8pt; margin-right: 4px; }
+
+    .cover-footer {
+      border-top: 1px solid var(--line-light);
+      padding-top: 8px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 8pt;
+      color: var(--muted);
+    }
+
+    /* ================= SECTION HEADINGS ================= */
+    .part-banner {
+      border-left: 5px solid var(--sky);
+      background: var(--bg-soft);
+      padding: 8px 12px;
+      border-radius: 0 8px 8px 0;
+      margin: 0 0 8px;
+      break-after: avoid;
+    }
+
+    .part-banner.emerald { border-left-color: var(--emerald); background: #f0fdf4; }
+    .part-banner.violet { border-left-color: var(--violet); background: #f5f3ff; }
+    .part-banner.amber { border-left-color: var(--amber); background: #fffbeb; }
+
+    .part-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 7.6pt;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--sky);
+    }
+    .part-banner.emerald .part-eyebrow { color: var(--emerald); }
+    .part-banner.violet .part-eyebrow { color: var(--violet); }
+    .part-banner.amber .part-eyebrow { color: var(--amber); }
+
+    .part-title {
+      margin: 2px 0 3px;
+      font-size: 16.5pt;
+      font-weight: 850;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+
+    .part-sub {
+      margin: 0;
+      font-size: 8.6pt;
+      color: var(--ink-soft);
+    }
+
+    h2 {
+      font-size: 10.6pt;
+      font-weight: 800;
+      color: var(--ink);
+      margin: 8px 0 4px;
+      padding-bottom: 2px;
+      border-bottom: 1.5px solid var(--line-light);
+      display: flex;
+      align-items: baseline;
+      gap: 7px;
+      break-after: avoid;
+    }
+
+    .step-tag {
+      font-family: var(--font-mono);
+      font-size: 7.6pt;
+      font-weight: 800;
+      padding: 1.5px 6px;
+      border-radius: 5px;
+      background: var(--sky-bg);
+      color: #0369a1;
+      flex-shrink: 0;
+    }
+    .step-tag.emerald { background: var(--emerald-bg); color: #047857; }
+    .step-tag.violet { background: var(--violet-bg); color: #5b21b6; }
+
+    h3 {
+      font-size: 9.6pt;
+      font-weight: 750;
+      color: var(--ink);
+      margin: 8px 0 3px;
+      break-after: avoid;
+    }
+
+    p { margin: 0 0 4.5px; color: var(--ink-soft); }
+    ul, ol { margin: 2px 0 5px; padding-left: 16px; color: var(--ink-soft); }
+    li { margin-bottom: 1.8px; }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 8.2pt;
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      padding: 0.5px 4px;
+      border-radius: 4px;
+      color: #0f172a;
+    }
+
+    pre {
+      margin: 5px 0 8px;
+      padding: 8px 11px;
+      border-radius: 7px;
+      background: #0f172a;
+      color: #e2e8f0;
+      font-family: var(--font-mono);
+      font-size: 7.8pt;
+      line-height: 1.42;
+      overflow-wrap: break-word;
+      white-space: pre-wrap;
+      break-inside: avoid;
+    }
+
+    pre .cm { color: #94a3b8; }
+    pre .hl { color: #7dd3fc; font-weight: 700; }
+    pre .ok { color: #6ee7b7; }
+    pre .wn { color: #fcd34d; }
+
+    /* ================= CALLOUTS ================= */
+    .callout {
+      border-radius: 8px;
+      padding: 6px 10px;
+      margin: 5px 0;
+      font-size: 8.2pt;
+      border: 1px solid var(--line);
+      background: var(--bg-soft);
+      break-inside: avoid;
+    }
+    .callout-title {
+      font-size: 7.6pt;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      margin-bottom: 3px;
+    }
+    .callout.sky { background: #f0f9ff; border-color: #bae6fd; }
+    .callout.sky .callout-title { color: #0369a1; }
+    .callout.emerald { background: #ecfdf5; border-color: #a7f3d0; }
+    .callout.emerald .callout-title { color: #047857; }
+    .callout.amber { background: #fffbeb; border-color: #fde68a; }
+    .callout.amber .callout-title { color: #92400e; }
+    .callout.violet { background: #f5f3ff; border-color: #ddd6fe; }
+    .callout.violet .callout-title { color: #5b21b6; }
+    .callout.rose { background: #fff1f2; border-color: #fecdd3; }
+    .callout.rose .callout-title { color: #9f1239; }
+
+    /* ================= TABLES ================= */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 4px 0 6px;
+      font-size: 7.8pt;
+      break-inside: avoid;
+    }
+
+    th {
+      background: #f1f5f9;
+      color: var(--ink);
+      font-weight: 750;
+      text-align: left;
+      padding: 3.5px 6px;
+      border: 1px solid var(--line);
+      font-size: 7.4pt;
+    }
+
+    td {
+      padding: 3.2px 6px;
+      border: 1px solid var(--line-light);
+      color: var(--ink-soft);
+      vertical-align: top;
+    }
+
+    td.num, th.num { text-align: right; font-family: var(--font-mono); font-size: 7.9pt; }
+    td.mono { font-family: var(--font-mono); font-size: 7.8pt; }
+    tr.highlight td { background: #f0f9ff; font-weight: 600; color: var(--ink); }
+
+    /* ================= INTERVIEW DEFENSE BOX ================= */
+    .defense-box {
+      border: 1.5px solid #c4b5fd;
+      background: #faf5ff;
+      border-radius: 9px;
+      padding: 7px 10px;
+      margin: 7px 0 4px;
+      break-inside: avoid;
+    }
+
+    .defense-head {
+      font-family: var(--font-mono);
+      font-size: 7.6pt;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--violet);
+      margin-bottom: 4px;
+      border-bottom: 1px solid #ddd6fe;
+      padding-bottom: 2px;
+    }
+
+    .dq {
+      margin-bottom: 4px;
+      font-size: 7.9pt;
+      line-height: 1.34;
+      break-inside: avoid;
+    }
+    .dq:last-child { margin-bottom: 0; }
+    .dq-q { font-weight: 750; color: var(--ink); }
+    .dq-a { color: var(--ink-soft); margin-top: 1px; }
+
+    /* ================= TWO COLUMN GRIDS ================= */
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+      margin: 6px 0;
+      break-inside: avoid;
+    }
+
+    .mini-card {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px 10px;
+      background: var(--bg-soft);
+      font-size: 8.4pt;
+    }
+
+    .mini-card h4 {
+      margin: 0 0 4px;
+      font-size: 8.6pt;
+      color: var(--ink);
+    }
+
+    /* ================= APPENDIX CHEAT SHEET ================= */
+    .cheat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      margin-top: 4px;
+    }
+    .cheat-card {
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 3.5px 7px;
+      background: var(--bg-soft);
+      font-size: 6.95pt;
+      line-height: 1.27;
+      break-inside: avoid;
+    }
+    .cheat-card strong.hdr {
+      display: block;
+      font-size: 7.4pt;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--sky);
+      margin-bottom: 2px;
+    }
+    .cheat-card.em strong.hdr { color: var(--emerald); }
+    .cheat-card.vi strong.hdr { color: var(--violet); }
+    .cheat-card.am strong.hdr { color: var(--amber); }
+
+    .formula {
+      font-family: var(--font-mono);
+      font-size: 8pt;
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      padding: 3px 6px;
+      display: inline-block;
+      margin: 2px 0;
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    .badge-num {
+      display: inline-block;
+      width: 17px;
+      height: 17px;
+      line-height: 17px;
+      text-align: center;
+      border-radius: 50%;
+      background: var(--violet);
+      color: #fff;
+      font-size: 7pt;
+      font-weight: 800;
+      margin-right: 4px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ===================================================================== -->
+  <!-- COVER PAGE                                                            -->
+  <!-- ===================================================================== -->
+  <section class="cover">
+    <div class="cover-top">
+      <div class="cover-eyebrow">maadan-dev / ai-engineering-lab · Pocket Reference</div>
+      <h1 class="cover-title">AI Engineering<br />Field Guide</h1>
+      <p class="cover-subtitle">
+        A plain-English, numbers-first mini-book covering every core idea from <strong>Step 1.1 through Step 3.5</strong> — built so you can recall, explain, and defend Modules 1–3 out loud in interviews without flipping through 20 tabs.
+      </p>
+
+      <div class="cover-meta-row">
+        <span class="cover-pill sky">Part I · Math &amp; Transformers (1.1–1.7)</span>
+        <span class="cover-pill emerald">Part II · AI Agents &amp; Tools (2.1–2.7)</span>
+        <span class="cover-pill violet">Part III · Hybrid RAG &amp; Evals (3.1–3.5)</span>
+      </div>
+
+      <div class="diagram-box">
+        <div class="diagram-caption">How All 3 Modules Connect Into One System</div>
+        <svg viewBox="0 0 700 128" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Module 1, Module 2, and Module 3 connection diagram">
+          <defs>
+            <marker id="arrSky" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+              <path d="M0,0 L8,4 L0,8 Z" fill="#0284c7" />
+            </marker>
+            <marker id="arrEm" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+              <path d="M0,0 L8,4 L0,8 Z" fill="#059669" />
+            </marker>
+          </defs>
+          <!-- Box 1 -->
+          <rect x="8" y="14" width="206" height="98" rx="10" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.8" />
+          <text x="111" y="34" text-anchor="middle" font-family="Arial, sans-serif" font-size="9.5" font-weight="800" fill="#0369a1">MODULE 1 · MATH &amp; GPT</text>
+          <text x="111" y="53" text-anchor="middle" font-family="Arial, sans-serif" font-size="10.5" font-weight="700" fill="#0f172a">Vectors, Softmax, Autograd</text>
+          <text x="111" y="71" text-anchor="middle" font-family="Arial, sans-serif" font-size="8.7" fill="#334155">Cosine similarity • Chain rule</text>
+          <text x="111" y="85" text-anchor="middle" font-family="Arial, sans-serif" font-size="8.7" fill="#334155">Cross-Entropy • Q, K, V Attention</text>
+          <text x="111" y="101" text-anchor="middle" font-family="monospace" font-size="7.8" font-weight="700" fill="#0369a1">Lab 01: 20/20 tests</text>
+
+          <!-- Arrow 1 -->
+          <line x1="216" y1="63" x2="244" y2="63" stroke="#0284c7" stroke-width="2.2" marker-end="url(#arrSky)" />
+
+          <!-- Box 2 -->
+          <rect x="247" y="14" width="206" height="98" rx="10" fill="#d1fae5" stroke="#059669" stroke-width="1.8" />
+          <text x="350" y="34" text-anchor="middle" font-family="Arial, sans-serif" font-size="9.5" font-weight="800" fill="#047857">MODULE 2 · AI AGENTS</text>
+          <text x="350" y="53" text-anchor="middle" font-family="Arial, sans-serif" font-size="10.5" font-weight="700" fill="#0f172a">ReAct Loop &amp; Safe Tools</text>
+          <text x="350" y="71" text-anchor="middle" font-family="Arial, sans-serif" font-size="8.7" fill="#334155">Thought → Action → Observation</text>
+          <text x="350" y="85" text-anchor="middle" font-family="Arial, sans-serif" font-size="8.7" fill="#334155">AST sandbox • Pydantic • Traces</text>
+          <text x="350" y="101" text-anchor="middle" font-family="monospace" font-size="7.8" font-weight="700" fill="#047857">Lab 02: 10/10 tests</text>
+
+          <!-- Arrow 2 -->
+          <line x1="455" y1="63" x2="483" y2="63" stroke="#059669" stroke-width="2.2" marker-end="url(#arrEm)" />
+
+          <!-- Box 3 -->
+          <rect x="486" y="14" width="206" height="98" rx="10" fill="#ede9fe" stroke="#6d28d9" stroke-width="1.8" />
+          <text x="589" y="34" text-anchor="middle" font-family="Arial, sans-serif" font-size="9.5" font-weight="800" fill="#5b21b6">MODULE 3 · HYBRID RAG</text>
+          <text x="589" y="53" text-anchor="middle" font-family="Arial, sans-serif" font-size="10.5" font-weight="700" fill="#0f172a">Search, Fuse, Rerank, Eval</text>
+          <text x="589" y="71" text-anchor="middle" font-family="Arial, sans-serif" font-size="8.7" fill="#334155">Overlap chunks • FAISS + BM25</text>
+          <text x="589" y="85" text-anchor="middle" font-family="Arial, sans-serif" font-size="8.7" fill="#334155">RRF • Recall@5 &amp; MRR@5 slices</text>
+          <text x="589" y="101" text-anchor="middle" font-family="monospace" font-size="7.8" font-weight="700" fill="#5b21b6">Lab 03: 8/8 tests + Benchmark</text>
+        </svg>
+      </div>
+
+      <div class="callout sky">
+        <div class="callout-title">How to Use This Mini-Book (10 Minutes a Day)</div>
+        Read <strong>one subsection</strong> before opening the <code>Interview</code> tab on your tracker. Close the PDF, start the 2-minute timer, and speak the answer out loud in plain English. Don't memorize wording — own the <strong>intuition + one concrete number example</strong> for each concept.
+      </div>
+
+      <div class="toc-box">
+        <div class="toc-title">Table of Contents</div>
+        <div class="toc-grid">
+          <div>
+            <div class="toc-item"><span><span class="code">1.1</span> Vectors, Dot Products &amp; Cosine</span><strong>Part I</strong></div>
+            <div class="toc-item"><span><span class="code">1.2</span> Neural Nets, Backprop &amp; XOR</span><strong>Part I</strong></div>
+            <div class="toc-item"><span><span class="code">1.3</span> Softmax, Temp &amp; Cross-Entropy</span><strong>Part I</strong></div>
+            <div class="toc-item"><span><span class="code">1.4</span> Self-Attention (Q, K, V) &amp; Mask</span><strong>Part I</strong></div>
+            <div class="toc-item"><span><span class="code">1.5–1.6</span> Transformer Types &amp; KV Cache</span><strong>Part I</strong></div>
+            <div class="toc-item"><span><span class="code">1.7</span> Lab 01 &amp; Defense Box (Q1–Q5)</span><strong>Part I</strong></div>
+          </div>
+          <div>
+            <div class="toc-item"><span><span class="code">2.1–2.2</span> What an Agent Really Is</span><strong>Part II</strong></div>
+            <div class="toc-item"><span><span class="code">2.3–2.4</span> ReAct Loop &amp; Error Recovery</span><strong>Part II</strong></div>
+            <div class="toc-item"><span><span class="code">2.5</span> Lab 02: AST Security &amp; Guardrails</span><strong>Part II</strong></div>
+            <div class="toc-item"><span><span class="code">2.6–2.7</span> smolagents, LangGraph &amp; MCP</span><strong>Part II</strong></div>
+            <div class="toc-item"><span><span class="code">3.1–3.2</span> Vector DBs, HNSW &amp; FAISS</span><strong>Part III</strong></div>
+            <div class="toc-item"><span><span class="code">3.3–3.5</span> Agentic RAG, Lab 03 &amp; Metrics</span><strong>Part III</strong></div>
+          </div>
+        </div>
+        <div style="margin-top:6px; font-size:8.2pt; color:#5b21b6; font-weight:700;">
+          ★ Appendix (Final Page): 1-Page Rapid Oral-Defense Cheat Sheet — All 15 Key Rules &amp; Formulas
+        </div>
+      </div>
+    </div>
+
+    <div class="cover-footer">
+      <span>Prepared for <strong>Yekeen Maadan</strong> (<code>maadan-dev</code>)</span>
+      <span>Independent Personal Project · ai-engineering-lab · Dec 2026</span>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- PART I — MODULE 1: MATH & TRANSFORMER INTUITION                       -->
+  <!-- ===================================================================== -->
+  <section class="page-break">
+    <div class="part-banner">
+      <div class="part-eyebrow">Part I · Module 1 · Steps 1.1 – 1.7</div>
+      <h1 class="part-title">Math &amp; Transformer Intuition</h1>
+      <p class="part-sub">Every modern LLM and RAG system boils down to four operations: measure angle (cosine), pick probabilities (softmax), measure surprise (cross-entropy), and nudge weights downhill (backprop).</p>
+    </div>
+
+    <h2><span class="step-tag">1.1</span> Vectors, Dot Products &amp; Cosine Similarity</h2>
+    <p>Computers cannot compare the meaning of two sentences directly. So embedding models turn every sentence into a list of numbers (a <strong>vector</strong>) where similar meanings point in similar directions.</p>
+
+    <div class="two-col">
+      <div class="mini-card">
+        <h4>Dot Product = Alignment × Lengths</h4>
+        <p>Multiply matching slots and add them up:</p>
+        <p><span class="formula">[2, 3] · [2, 2] = 4 + 6 = 10</span></p>
+        <p><strong>Trap:</strong> Long vectors inflate the dot product! Compare <code>A = [3, 4]</code> (exact same direction as query <code>[0.6, 0.8]</code>) vs <code>B = [10, 0]</code> (wrong direction, just huge):</p>
+        <ul style="margin-bottom:0;">
+          <li><code>A · q = 1.8 + 3.2 = 5.0</code></li>
+          <li><code>B · q = 6.0 + 0.0 = 6.0</code> (wrong winner!)</li>
+        </ul>
+      </div>
+      <div class="mini-card">
+        <h4>Cosine Similarity = Pure Direction</h4>
+        <p>Divide by both vector lengths (<strong>norms</strong>) so length stops cheating:</p>
+        <p><span class="formula">cos(d, q) = (d · q) / (‖d‖ · ‖q‖)</span></p>
+        <p>Now <code>A</code> has norm <code>√(3²+4²)=5</code> → <code>[0.6, 0.8]</code>, and <code>B</code> has norm <code>10</code> → <code>[1, 0]</code>:</p>
+        <ul style="margin-bottom:0;">
+          <li><code>cos(A, q) = 1.0</code> ✅ (exact match!)</li>
+          <li><code>cos(B, q) = 0.6</code></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="callout amber">
+      <div class="callout-title">Two Easy Mistakes to Never Make Again</div>
+      <ul style="margin-bottom:0;">
+        <li><strong><code>dimension</code> vs <code>norm</code>:</strong> For <code>v = [0.6, 0.8]</code>, the <em>dimension</em> (<code>len(v)</code> or <code>shape[1]</code>) is <strong>2</strong> slots. The <em>norm</em> (<code>np.linalg.norm(v)</code>, geometric length) is <strong><code>√(0.36 + 0.64) = 1.0</code></strong>.</li>
+        <li><strong>Index-time normalization trick (interview gold!):</strong> If you L2-normalize every document vector <strong>once</strong> when building your index (so <code>‖d‖ = 1</code>) and normalize the query (<code>‖q‖ = 1</code>), cosine similarity collapses to a single matrix multiply: <code>E_norm @ q_norm</code>. Zero divisions at query time!</li>
+      </ul>
+    </div>
+
+    <p><strong>Array shape rule you must memorize:</strong> For <code>N = 48</code> documents of dimension <code>D = 384</code>: <code>(48, 384) @ (384,) → (48,)</code>. The inner <code>384</code> cancels, leaving <strong>1 score per document</strong>. Then sort descending with <code>np.argsort(scores)[::-1][:k]</code> to get the top-<em>k</em> row indices.</p>
+
+    <h2><span class="step-tag">1.2</span> Neural Networks, Backprop &amp; Why Non-Linearity Matters</h2>
+    <p>Training a neural network is simply repeating 4 steps: <strong>(1) Forward pass</strong> (compute a guess), <strong>(2) Loss</strong> (score how wrong it is), <strong>(3) Backward pass</strong> (ask: "which direction nudges each weight to lower loss?"), and <strong>(4) Update</strong> (<code>w = w - lr * w.grad</code>).</p>
+
+    <div class="diagram-box">
+      <div class="diagram-caption">Tiny Computation Graph — Why Autograd Uses <code>+=</code> (Not <code>=</code>)</div>
+      <svg viewBox="0 0 680 104" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Branching computation graph showing gradient accumulation">
+        <defs>
+          <marker id="arrDark" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+            <path d="M0,0 L7,3.5 L0,7 Z" fill="#475569" />
+          </marker>
+          <marker id="arrBack" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+            <path d="M0,0 L7,3.5 L0,7 Z" fill="#be123c" />
+          </marker>
+        </defs>
+        <!-- Node x -->
+        <rect x="20" y="31" width="90" height="42" rx="8" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.6"/>
+        <text x="65" y="49" text-anchor="middle" font-family="monospace" font-size="10" font-weight="800" fill="#0f172a">x = 3</text>
+        <text x="65" y="64" text-anchor="middle" font-family="monospace" font-size="7.8" fill="#be123c">grad += 1 + 1</text>
+
+        <!-- Forward arrows -->
+        <path d="M112,42 L205,22" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#arrDark)"/>
+        <path d="M112,62 L205,82" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#arrDark)"/>
+
+        <!-- Backward arrows -->
+        <path d="M205,30 L114,49" stroke="#be123c" stroke-width="1.3" stroke-dasharray="4,3" fill="none" marker-end="url(#arrBack)"/>
+        <path d="M205,74 L114,56" stroke="#be123c" stroke-width="1.3" stroke-dasharray="4,3" fill="none" marker-end="url(#arrBack)"/>
+
+        <!-- Branch nodes -->
+        <rect x="208" y="6" width="138" height="34" rx="7" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.4"/>
+        <text x="277" y="21" text-anchor="middle" font-family="monospace" font-size="9" font-weight="700" fill="#0f172a">a = x + 2 (= 5)</text>
+        <text x="277" y="33" text-anchor="middle" font-family="monospace" font-size="7.5" fill="#64748b">local ∂a/∂x = 1</text>
+
+        <rect x="208" y="64" width="138" height="34" rx="7" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.4"/>
+        <text x="277" y="79" text-anchor="middle" font-family="monospace" font-size="9" font-weight="700" fill="#0f172a">b = x + 4 (= 7)</text>
+        <text x="277" y="91" text-anchor="middle" font-family="monospace" font-size="7.5" fill="#64748b">local ∂b/∂x = 1</text>
+
+        <!-- Merge -->
+        <path d="M348,23 L438,46" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#arrDark)"/>
+        <path d="M348,81 L438,58" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#arrDark)"/>
+
+        <rect x="441" y="31" width="128" height="42" rx="8" fill="#d1fae5" stroke="#059669" stroke-width="1.6"/>
+        <text x="505" y="49" text-anchor="middle" font-family="monospace" font-size="9.5" font-weight="800" fill="#0f172a">y = a + b (= 12)</text>
+        <text x="505" y="64" text-anchor="middle" font-family="monospace" font-size="7.8" fill="#047857">y.grad = 1.0</text>
+
+        <!-- Summary note -->
+        <text x="625" y="42" text-anchor="middle" font-family="Arial, sans-serif" font-size="8.2" font-weight="700" fill="#0f172a">If you wrote</text>
+        <text x="625" y="54" text-anchor="middle" font-family="monospace" font-size="8.2" font-weight="700" fill="#be123c">grad = 1</text>
+        <text x="625" y="66" text-anchor="middle" font-family="Arial, sans-serif" font-size="7.7" fill="#334155">you'd overwrite</text>
+        <text x="625" y="76" text-anchor="middle" font-family="Arial, sans-serif" font-size="7.7" fill="#334155">branch b (get 1, not 2!)</text>
+      </svg>
+    </div>
+
+    <ul>
+      <li><strong>Why reverse topological order?</strong> You must compute <code>out.grad</code> <em>before</em> pushing gradients back into <code>out</code>'s children — otherwise children receive 0.</li>
+      <li><strong>Why zero gradients every epoch?</strong> Because <code>.grad +=</code> accumulates, forgetting <code>p.grad = 0</code> (or <code>optimizer.zero_grad()</code> in PyTorch) mixes yesterday's gradients into today's step.</li>
+      <li><strong>Why a 2-layer MLP fails XOR without <code>tanh()</code> / ReLU:</strong> Stacking linear layers collapses algebraically: <code>W₂(W₁x + b₁) + b₂ = W_eff x + b_eff</code> — still <strong>one straight line</strong>. XOR's diagonal corners <code>(-1,+1),(+1,-1)</code> vs <code>(-1,-1),(+1,+1)</code> cannot be split by one straight line. Non-linearities bend space so the network can curve around them.</li>
+    </ul>
+
+    <h2><span class="step-tag">1.3</span> Softmax, Temperature &amp; Cross-Entropy Stability</h2>
+    <p>An LLM outputs raw, unbounded scores called <strong>logits</strong> (e.g., <code>[2.0, 1.0, 0.1]</code>). To pick the next word, we turn logits into probabilities summing to 1.0 with <strong>softmax</strong>, then grade the prediction with <strong>cross-entropy</strong>.</p>
+
+    <div class="two-col">
+      <div class="mini-card">
+        <h4>Numerically Stable Softmax</h4>
+        <p><span class="formula">pᵢ = exp((zᵢ − M) / T) / Σ exp((zⱼ − M) / T)</span></p>
+        <p><strong>Why subtract <code>M = max(z)</code>?</strong></p>
+        <ul style="margin-bottom:0;">
+          <li>Without it, <code>exp(1000) = inf</code> → <code>inf / inf = NaN</code>!</li>
+          <li>With it, largest exponent is <code>0</code> (<code>exp(0) = 1.0</code>), all others are <code>&lt; 0</code> → safely in <code>(0, 1]</code>.</li>
+          <li><code>exp(−M)</code> factors out of top &amp; bottom and cancels <em>identically</em>.</li>
+          <li><strong>Temperature <code>T</code>:</strong> low <code>T</code> (0.2) = sharp/focused; high <code>T</code> (1.5) = flat/creative.</li>
+        </ul>
+      </div>
+      <div class="mini-card">
+        <h4>Cross-Entropy via Log-Sum-Exp</h4>
+        <p><span class="formula">loss = −(z_y − M − log(Σ exp(zⱼ − M)))</span></p>
+        <p><strong>Why NOT <code>-log(softmax(z)[y])</code>?</strong></p>
+        <ul style="margin-bottom:0;">
+          <li>If model is confidently wrong (wrong=<code>+1000</code>, true=<code>−1000</code>), <code>softmax</code> underflows to <code>0.0</code> → <code>-log(0.0) = inf</code>!</li>
+          <li>Log-Sum-Exp stays in log-space and returns a clean finite loss (<code>2000.0</code>).</li>
+          <li><strong>Sanity check:</strong> Untrained uniform model over <code>V</code> classes starts near <strong><code>ln(V)</code></strong> (e.g., <code>V=100 → ln(100) ≈ 4.61</code>).</li>
+        </ul>
+      </div>
+    </div>
+
+    <h2><span class="step-tag">1.4</span> Self-Attention (Q, K, V) &amp; Causal Masking</h2>
+    <p>Every token creates three vectors: <strong>Query (Q)</strong> = <em>"what context am I looking for?"</em>, <strong>Key (K)</strong> = <em>"what information do I advertise?"</em>, and <strong>Value (V)</strong> = <em>"what information do I actually pass along if selected?"</em></p>
+    <p><span class="formula">Attention(Q, K, V) = softmax( mask( Q @ Kᵀ / √d_k ) ) @ V</span></p>
+    <ul>
+      <li><strong>Why divide by <code>√d_k</code>?</strong> Dot products grow in variance as dimension <code>d_k</code> grows. Huge scores push softmax into extreme one-hot saturation (<code>[1.0, 0.0, 0.0]</code>) where gradients vanish to zero.</li>
+      <li><strong>Why mask future tokens with <code>−∞</code> <em>before</em> softmax (not <code>0</code> after)?</strong> Setting future positions to <code>−∞</code> before softmax makes <code>exp(−∞) = 0</code> so the remaining past weights still sum cleanly to <strong>1.0</strong>. Zeroing after breaks the probability distribution.</li>
+      <li><strong>Crucial insight (don't forget!):</strong> Attention does <strong>not</strong> merge a sentence into one vector. <strong>3 tokens go in → 3 context-aware vectors come out</strong> <code>(3, D)</code>. Pooling (taking <code>mean(axis=0)</code> or <code>[CLS]</code>) is a <em>separate</em> step afterward.</li>
+    </ul>
+
+    <h2><span class="step-tag">1.5–1.6</span> Transformer Architectures &amp; Inference Mechanics</h2>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:20%;">Architecture</th>
+          <th style="width:24%;">Examples</th>
+          <th style="width:26%;">Attention Type</th>
+          <th style="width:30%;">Best Real-World Use</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Encoder-only</strong></td>
+          <td class="mono">BERT, BGE, MiniLM</td>
+          <td>Bidirectional (sees full sentence)</td>
+          <td>Embeddings, classification, NER, rerankers</td>
+        </tr>
+        <tr class="highlight">
+          <td><strong>Decoder-only</strong></td>
+          <td class="mono">GPT, Llama, Qwen, Claude</td>
+          <td>Causal masked (past tokens only)</td>
+          <td>Text generation, chat, coding, AI agents</td>
+        </tr>
+        <tr>
+          <td><strong>Encoder-Decoder</strong></td>
+          <td class="mono">T5, BART, Whisper</td>
+          <td>Encoder bidir + Decoder causal</td>
+          <td>Translation, summarization, seq-to-seq</td>
+        </tr>
+      </tbody>
+    </table>
+    <p><strong>Inference in 2 phases:</strong> <strong>Prefill</strong> processes your entire prompt in parallel and caches each token's K and V vectors (<strong>KV Cache</strong>). <strong>Decode</strong> generates one new token at a time, reusing the KV Cache so it doesn't recompute the entire prompt on every word.</p>
+
+    <div class="defense-box">
+      <div class="defense-head">Module 1 Oral-Defense Snapshot (Matches Interview Arena Q1–Q5)</div>
+      <div class="dq"><span class="badge-num">1</span><span class="dq-q">Why subtract <code>max(logits)</code> in softmax?</span> <span class="dq-a">Prevents <code>exp(1000) → inf → NaN</code>; <code>exp(−M)</code> cancels identically in numerator &amp; denominator.</span></div>
+      <div class="dq"><span class="badge-num">2</span><span class="dq-q">Why Log-Sum-Exp for Cross-Entropy?</span> <span class="dq-a">Avoids <code>-log(0.0) = inf</code> when confidently wrong; untrained loss starts near <code>ln(V)</code>.</span></div>
+      <div class="dq"><span class="badge-num">3</span><span class="dq-q">Why Cosine over raw Dot Product + shapes?</span> <span class="dq-a">Divides by norms (scale-invariant); <code>(48, 384) @ (384,) → (48,)</code>. L2-normalizing at index time turns query search into pure <code>E_norm @ q_norm</code>.</span></div>
+      <div class="dq"><span class="badge-num">4</span><span class="dq-q">Why <code>+=</code> and zeroing grads?</span> <span class="dq-a">Multivariable chain rule sums gradients across branching paths; zero each step so stale grads don't corrupt updates.</span></div>
+      <div class="dq"><span class="badge-num">5</span><span class="dq-q">Why can't a linear MLP solve XOR?</span> <span class="dq-a">Linear layers collapse to one straight line <code>W_eff x + b_eff</code>; <code>tanh()</code> bends space to separate diagonal corners.</span></div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- PART II — MODULE 2: AI AGENTS & TOOL CALLING                          -->
+  <!-- ===================================================================== -->
+  <section class="page-break">
+    <div class="part-banner emerald">
+      <div class="part-eyebrow">Part II · Module 2 · Steps 2.1 – 2.7</div>
+      <h1 class="part-title">AI Agents &amp; Tool Calling</h1>
+      <p class="part-sub">Strip away all hype: an LLM never executes Python. An agent is a bounded <code>while</code>/<code>for</code> loop where an LLM asks your Python code to run tools and reads the results back.</p>
+    </div>
+
+    <h2><span class="step-tag emerald">2.1–2.2</span> What Actually Is an Agent (and How Tool Calling Works)?</h2>
+    <p>An ordinary LLM can only output text — it can't check live exchange rates, search your private files, or multiply 18-digit numbers reliably. To give it capabilities, we hand the LLM a <strong>menu of tool schemas</strong> (JSON name, description, and typed argument spec) inside its system prompt / chat template.</p>
+    <ul>
+      <li><strong>Crucial truth:</strong> The LLM <em>never runs code itself</em>. It only emits structured text like <code>{"tool": "convert_currency", "args": {"amount": 53, "from": "NGN", "to": "USD"}}</code>.</li>
+      <li><strong>Your Python code</strong> parses that request, validates the arguments, runs the real deterministic function, and feeds the result back as a message.</li>
+      <li><strong>Why clear docstrings &amp; type hints matter:</strong> In frameworks like <code>smolagents</code> and OpenAI/Groq tool calling, the model <em>literally reads</em> your function signature + docstring to decide when and how to call the tool.</li>
+    </ul>
+
+    <h2><span class="step-tag emerald">2.3–2.4</span> The ReAct Loop: Thought → Action → Observation</h2>
+    <div class="diagram-box">
+      <div class="diagram-caption">ReAct Execution Cycle (Bounded by <code>max_steps</code>)</div>
+      <svg viewBox="0 0 690 124" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ReAct Thought Action Observation loop diagram">
+        <defs>
+          <marker id="arrG" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M0,0 L8,4 L0,8 Z" fill="#059669" />
+          </marker>
+          <marker id="arrA" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M0,0 L8,4 L0,8 Z" fill="#b45309" />
+          </marker>
+        </defs>
+        <!-- User -->
+        <rect x="8" y="28" width="102" height="50" rx="8" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+        <text x="59" y="49" text-anchor="middle" font-family="Arial, sans-serif" font-size="9" font-weight="800" fill="#0f172a">USER QUERY</text>
+        <text x="59" y="63" text-anchor="middle" font-family="Arial, sans-serif" font-size="7.7" fill="#334155">messages = [...]</text>
+
+        <line x1="112" y1="53" x2="140" y2="53" stroke="#059669" stroke-width="2" marker-end="url(#arrG)"/>
+
+        <!-- Thought -->
+        <rect x="143" y="22" width="132" height="62" rx="9" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.7"/>
+        <text x="209" y="40" text-anchor="middle" font-family="monospace" font-size="8.5" font-weight="800" fill="#0369a1">1. THOUGHT (LLM)</text>
+        <text x="209" y="55" text-anchor="middle" font-family="Arial, sans-serif" font-size="8.2" fill="#0f172a">Reads history + schemas</text>
+        <text x="209" y="68" text-anchor="middle" font-family="Arial, sans-serif" font-size="7.8" fill="#334155">Emits tool call OR final</text>
+
+        <line x1="277" y1="53" x2="305" y2="53" stroke="#059669" stroke-width="2" marker-end="url(#arrG)"/>
+
+        <!-- Action -->
+        <rect x="308" y="22" width="136" height="62" rx="9" fill="#d1fae5" stroke="#059669" stroke-width="1.7"/>
+        <text x="376" y="40" text-anchor="middle" font-family="monospace" font-size="8.5" font-weight="800" fill="#047857">2. ACTION (Python)</text>
+        <text x="376" y="55" text-anchor="middle" font-family="Arial, sans-serif" font-size="8.2" fill="#0f172a">Validate via Pydantic</text>
+        <text x="376" y="68" text-anchor="middle" font-family="Arial, sans-serif" font-size="7.8" fill="#334155">Run tool (catch errors!)</text>
+
+        <line x1="446" y1="53" x2="474" y2="53" stroke="#059669" stroke-width="2" marker-end="url(#arrG)"/>
+
+        <!-- Observation -->
+        <rect x="477" y="22" width="128" height="62" rx="9" fill="#fef3c7" stroke="#b45309" stroke-width="1.7"/>
+        <text x="541" y="40" text-anchor="middle" font-family="monospace" font-size="8.5" font-weight="800" fill="#92400e">3. OBSERVATION</text>
+        <text x="541" y="55" text-anchor="middle" font-family="Arial, sans-serif" font-size="8.2" fill="#0f172a">Append real output</text>
+        <text x="541" y="68" text-anchor="middle" font-family="Arial, sans-serif" font-size="7.8" fill="#334155">(or structured error dict)</text>
+
+        <!-- Final -->
+        <line x1="209" y1="22" x2="209" y2="8" stroke="#64748b" stroke-width="1.2"/>
+        <line x1="209" y1="8" x2="646" y2="8" stroke="#64748b" stroke-width="1.2"/>
+        <line x1="646" y1="8" x2="646" y2="27" stroke="#059669" stroke-width="1.6" marker-end="url(#arrG)"/>
+        <rect x="615" y="29" width="68" height="48" rx="8" fill="#ede9fe" stroke="#6d28d9" stroke-width="1.5"/>
+        <text x="649" y="50" text-anchor="middle" font-family="Arial, sans-serif" font-size="8.2" font-weight="800" fill="#5b21b6">FINAL</text>
+        <text x="649" y="63" text-anchor="middle" font-family="Arial, sans-serif" font-size="7.8" fill="#334155">Answer</text>
+
+        <!-- Loop back -->
+        <path d="M541,85 L541,109 L209,109 L209,86" stroke="#b45309" stroke-width="1.8" stroke-dasharray="5,3" fill="none" marker-end="url(#arrA)"/>
+        <text x="375" y="104" text-anchor="middle" font-family="monospace" font-size="7.8" font-weight="700" fill="#92400e">Loop back until Final Answer OR step == max_steps</text>
+      </svg>
+    </div>
+
+    <p><strong>Real multi-step trace from your Lab 02 CLI run</strong> (<em>"What is the hotel budget in Lagos for 3 nights in USD?"</em>):</p>
+    <pre><span class="hl">Step 1:</span> LLM calls search_notes("Lagos hotel")      → <span class="ok">Observation: "₦80,000/night"</span>
+<span class="hl">Step 2:</span> LLM calls convert_currency(80000, NGN→USD) → <span class="ok">Observation: "$53.33"</span>
+<span class="hl">Step 3:</span> LLM computes 3 × $53.33 and returns final answer (total_steps = 3).</pre>
+
+    <ul>
+      <li><strong>Stop sequences:</strong> Tell the LLM to stop generating right after writing the Action so it doesn't hallucinate a fake Observation before your Python code runs.</li>
+      <li><strong>Why return structured errors instead of raising?</strong> If the model hallucinates a tool name or passes <code>"amount": "fifty"</code>, crashing with <code>KeyError</code> or <code>ValidationError</code> kills the whole app. Returning <code>{"ok": False, "error": "..."}</code> lets the LLM read its own mistake and <strong>self-correct</strong> on the next step.</li>
+    </ul>
+
+    <h2><span class="step-tag emerald">2.5</span> Lab 02 Security &amp; Production Guardrails</h2>
+    <div class="callout rose">
+      <div class="callout-title">Security Rule #1 — NEVER Call <code>eval()</code> on LLM Output</div>
+      Prompt injection (a sneaky user message or poisoned document) can trick an LLM into emitting <code>__import__('os').system('rm -rf ...')</code>. Raw <code>eval()</code> executes it! In Lab 02 you parsed expressions with <strong><code>ast.parse(..., mode="eval")</code></strong> and walked a strict whitelist allowing <em>only</em> numbers (excluding <code>bool</code>!) and math operators (<code>+ - * / **</code>), blocking <code>Call</code>, <code>Name</code>, and <code>Attribute</code> nodes completely.
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width:30%;">Production Failure Mode</th>
+          <th style="width:32%;">What Goes Wrong</th>
+          <th style="width:38%;">Guardrail (Your Lab 02 Fix)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Infinite retry loop</strong></td>
+          <td>Agent calls the same tool forever, burning API credits.</td>
+          <td>Hard <code>max_steps</code> cap (e.g., 6) + timeouts.</td>
+        </tr>
+        <tr>
+          <td><strong>Bad / hallucinated args</strong></td>
+          <td>LLM invents tool names or wrong types.</td>
+          <td>Pydantic validation + registry check + structured error obs.</td>
+        </tr>
+        <tr>
+          <td><strong>Opaque multi-step bugs</strong></td>
+          <td>Wrong final answer, no clue which step lied.</td>
+          <td><code>tracer.py</code> saving JSON trace (args, outputs, stop reason).</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p><strong>Agent vs. Deterministic Pipeline:</strong> Whenever you already know the exact sequence of steps upfront (e.g., <em>extract JSON at <code>temp=0</code> → validate → format reply</em>), build a <strong>deterministic pipeline</strong> — it's cheaper, faster, testable, and cannot loop! Only use an autonomous agent loop when the required steps depend dynamically on the user's input.</p>
+    <p><strong>HTTP API retry rule (from Lab 02B):</strong> Retry transient errors (<code>429 Rate Limit</code>, <code>503 Unavailable</code>) with <strong>exponential backoff</strong> (1s → 2s → 4s). <strong>Never</strong> retry client bugs (<code>400 Bad Request</code>, <code>401 Unauthorized</code>, <code>404 Not Found</code>) — retrying a broken key or malformed payload will fail forever.</p>
+
+    <h2><span class="step-tag emerald">2.6–2.7</span> Frameworks: smolagents, LangGraph &amp; MCP</h2>
+    <div class="two-col">
+      <div class="mini-card">
+        <h4><code>smolagents</code> (CodeAgent vs ToolCalling)</h4>
+        <p><strong>ToolCallingAgent:</strong> emits JSON tool calls (exactly like your Lab 02 loop).</p>
+        <p style="margin-bottom:0;"><strong>CodeAgent:</strong> writes short <strong>Python code blocks</strong> to chain multiple tools, loops, and math in a single step — fewer LLM round trips, must run in a sandbox.</p>
+      </div>
+      <div class="mini-card">
+        <h4><code>LangGraph</code> + <code>MCP</code></h4>
+        <p><strong>LangGraph:</strong> models agents as explicit graphs of <strong>State</strong> (using reducers like <code>operator.add</code> to append messages), <strong>Nodes</strong> (functions), and <strong>Conditional Edges</strong> — adding persistence &amp; human-in-the-loop pauses.</p>
+        <p style="margin-bottom:0;"><strong>MCP (Model Context Protocol):</strong> standardized "USB-C port" letting any LLM app connect to external tool servers cleanly.</p>
+      </div>
+    </div>
+
+    <div class="defense-box">
+      <div class="defense-head">Module 2 Oral-Defense Snapshot (Matches Interview Arena Q6–Q10)</div>
+      <div class="dq"><span class="badge-num">6</span><span class="dq-q">What IS an AI agent at the code level?</span> <span class="dq-a">A bounded loop over <code>messages</code> where an LLM picks a registered tool or final answer; Python runs the tool and appends the observation.</span></div>
+      <div class="dq"><span class="badge-num">7</span><span class="dq-q">Why AST instead of <code>eval()</code>?</span> <span class="dq-a"><code>eval()</code> turns prompt injection into arbitrary code execution; an AST whitelist allows only numeric constants and math operators.</span></div>
+      <div class="dq"><span class="badge-num">8</span><span class="dq-q">Hallucinated tool or invalid args?</span> <span class="dq-a">Catch errors and return a structured error observation into <code>messages</code> so the LLM self-corrects instead of crashing the loop.</span></div>
+      <div class="dq"><span class="badge-num">9</span><span class="dq-q">3 common production agent failures?</span> <span class="dq-a">Loops (<code>max_steps</code>), bad schemas/args (Pydantic + error obs), opaque bugs (JSON execution traces).</span></div>
+      <div class="dq"><span class="badge-num">10</span><span class="dq-q">Why split extraction → generation?</span> <span class="dq-a">Stage 1 extracts grounded JSON at <code>temp=0</code>; Stage 2 generates strictly from those facts — testable and fewer hallucinations.</span></div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- PART III — MODULE 3: HYBRID RAG, VECTOR DBS & EVALUATION              -->
+  <!-- ===================================================================== -->
+  <section class="page-break">
+    <div class="part-banner violet">
+      <div class="part-eyebrow">Part III · Module 3 · Steps 3.1 – 3.5</div>
+      <h1 class="part-title">Hybrid RAG, Vector DBs &amp; Evaluation</h1>
+      <p class="part-sub">Retrieval-Augmented Generation grounds LLMs in your own documents. Production RAG combines exact keyword search (BM25) + meaning search (Dense), merges them with RRF, and measures everything by slice.</p>
+    </div>
+
+    <h2><span class="step-tag violet">3.1–3.2</span> Vector Databases, HNSW &amp; FAISS Semantic Search</h2>
+    <ul>
+      <li><strong>Brute-force vs. HNSW:</strong> On 43 chunks (or 10,000), exact NumPy <code>(N, D) @ (D,)</code> takes <code>&lt; 5 ms</code> with 100% recall — never over-engineer tiny corpora! At <strong>hundreds of thousands to millions of vectors</strong> (plus concurrent QPS &amp; persistence), Approximate Nearest Neighbor indexes like <strong>HNSW</strong> trade a tiny ~1–2% recall drop for millisecond graph search.</li>
+      <li><strong>Metadata filtering:</strong> Tag chunks with fields like <code>category="finance"</code> or <code>doc_id</code> so search restricts to authorized/relevant slices instead of scanning irrelevant docs.</li>
+      <li><strong>How FAISS matches your Lab 01 math:</strong> In your <code>benchmark.py</code>, you embedded 43 chunks → shape <code>(43, 384)</code>, called <code>faiss.normalize_L2()</code> (exact same as <code>E / norms</code>), and stored them in <code>faiss.IndexFlatIP</code> (<strong>Inner Product = exact Cosine Similarity</strong> once normalized!).</li>
+      <li><strong>Distance vs. Cosine link:</strong> For unit vectors, FAISS L2 squared distance obeys <span class="formula">‖a − q‖² = 2 − 2 cos(θ)</span> — smaller distance = higher cosine similarity (exact same ranking order!). <em>Watch out:</em> sort distances ascending, similarities descending!</li>
+    </ul>
+
+    <h2><span class="step-tag violet">3.3</span> Static RAG vs. Agentic RAG</h2>
+    <p><strong>Static RAG</strong> blindly embeds the raw user question once and feeds top-<em>k</em> chunks to the LLM. <strong>Agentic RAG</strong> gives an agent a retrieval tool so it can <strong>rewrite vague queries</strong>, run <strong>multiple lookups</strong> for multi-hop questions, and <strong>abstain</strong> (<em>"Insufficient evidence"</em>) if no retrieved chunk actually answers the question.</p>
+
+    <h2><span class="step-tag violet">3.4–3.5</span> Lab 03 Pipeline: <code>ingest.py</code> → <code>retriever.py</code> → <code>evaluate.py</code></h2>
+    <div class="diagram-box">
+      <div class="diagram-caption">Your Complete Lab 03 System on One Screen</div>
+      <svg viewBox="0 0 692 108" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Lab 03 pipeline diagram from ingest to retrieve to evaluate">
+        <defs>
+          <marker id="arrV" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M0,0 L8,4 L0,8 Z" fill="#6d28d9" />
+          </marker>
+        </defs>
+        <rect x="6" y="12" width="150" height="84" rx="9" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.6"/>
+        <text x="81" y="30" text-anchor="middle" font-family="monospace" font-size="8.6" font-weight="800" fill="#0369a1">ingest.py</text>
+        <text x="81" y="45" text-anchor="middle" font-family="Arial, sans-serif" font-size="8.4" font-weight="700" fill="#0f172a">Cut Docs Into Cards</text>
+        <text x="81" y="60" text-anchor="middle" font-family="Arial, sans-serif" font-size="7.6" fill="#334155">16 .md → 43 Chunks</text>
+        <text x="81" y="72" text-anchor="middle" font-family="Arial, sans-serif" font-size="7.6" fill="#334155">Section-first + overlap</text>
+        <text x="81" y="84" text-anchor="middle" font-family="monospace" font-size="7.2" fill="#0369a1">stride = max - overlap</text>
+
+        <line x1="158" y1="54" x2="180" y2="54" stroke="#6d28d9" stroke-width="2" marker-end="url(#arrV)"/>
+
+        <rect x="183" y="8" width="166" height="40" rx="8" fill="#f8fafc" stroke="#0284c7" stroke-width="1.5"/>
+        <text x="266" y="25" text-anchor="middle" font-family="Arial, sans-serif" font-size="8.2" font-weight="800" fill="#0369a1">Dense (FAISS + BGE)</text>
+        <text x="266" y="38" text-anchor="middle" font-family="Arial, sans-serif" font-size="7.4" fill="#334155">Synonyms &amp; meaning (pool=20)</text>
+
+        <rect x="183" y="58" width="166" height="40" rx="8" fill="#f8fafc" stroke="#059669" stroke-width="1.5"/>
+        <text x="266" y="75" text-anchor="middle" font-family="Arial, sans-serif" font-size="8.2" font-weight="800" fill="#047857">BM25 (Exact Tokens)</text>
+        <text x="266" y="88" text-anchor="middle" font-family="Arial, sans-serif" font-size="7.4" fill="#334155">Codes like FIN-03 (pool=20)</text>
+
+        <line x1="351" y1="28" x2="375" y2="47" stroke="#6d28d9" stroke-width="1.8" marker-end="url(#arrV)"/>
+        <line x1="351" y1="78" x2="375" y2="61" stroke="#6d28d9" stroke-width="1.8" marker-end="url(#arrV)"/>
+
+        <rect x="378" y="12" width="144" height="84" rx="9" fill="#ede9fe" stroke="#6d28d9" stroke-width="1.6"/>
+        <text x="450" y="30" text-anchor="middle" font-family="monospace" font-size="8.6" font-weight="800" fill="#5b21b6">retriever.py</text>
+        <text x="450" y="45" text-anchor="middle" font-family="Arial, sans-serif" font-size="8.4" font-weight="700" fill="#0f172a">RRF Referee + Rerank</text>
+        <text x="450" y="60" text-anchor="middle" font-family="monospace" font-size="7.4" fill="#334155">Σ 1 / (60 + rank)</text>
+        <text x="450" y="73" text-anchor="middle" font-family="Arial, sans-serif" font-size="7.4" fill="#334155">Optional Cross-Encoder</text>
+        <text x="450" y="85" text-anchor="middle" font-family="Arial, sans-serif" font-size="7.4" fill="#5b21b6">→ Top-5 RetrievedChunks</text>
+
+        <line x1="524" y1="54" x2="546" y2="54" stroke="#6d28d9" stroke-width="2" marker-end="url(#arrV)"/>
+
+        <rect x="549" y="12" width="137" height="84" rx="9" fill="#fef3c7" stroke="#b45309" stroke-width="1.6"/>
+        <text x="617" y="30" text-anchor="middle" font-family="monospace" font-size="8.6" font-weight="800" fill="#92400e">evaluate.py</text>
+        <text x="617" y="45" text-anchor="middle" font-family="Arial, sans-serif" font-size="8.4" font-weight="700" fill="#0f172a">Grade vs Answer Key</text>
+        <text x="617" y="60" text-anchor="middle" font-family="Arial, sans-serif" font-size="7.5" fill="#334155">Recall@5 (found?)</text>
+        <text x="617" y="72" text-anchor="middle" font-family="Arial, sans-serif" font-size="7.5" fill="#334155">MRR@5 (how high?)</text>
+        <text x="617" y="85" text-anchor="middle" font-family="Arial, sans-serif" font-size="7.4" fill="#92400e">Slice + p50/p95 ms</text>
+      </svg>
+    </div>
+
+    <div class="two-col">
+      <div class="mini-card">
+        <h4>Keyword vs. Dense (1-Line Test)</h4>
+        <p>Ask: <em>"If I reword this with synonyms, does it mean the exact same thing?"</em></p>
+        <ul style="margin-bottom:0;">
+          <li><strong>NO</strong> (<code>ERR-4092</code>, <code>FIN-03</code>, <code>KeyError</code>) → <strong>BM25</strong>.</li>
+          <li><strong>YES</strong> (<em>"food paid back"</em> ↔ <em>"meal reimbursement"</em>) → <strong>Dense</strong>.</li>
+        </ul>
+      </div>
+      <div class="mini-card">
+        <h4>Chunking (Section-First + Overlap)</h4>
+        <p>Split on Markdown headings (<code>#</code>, <code>##</code>, <code>###</code>) first so headings stay attached to their rules. If a section exceeds <code>max_words</code>, slide a window forward by <code>stride = max_words − overlap_words</code> so boundary ideas aren't cut in half. (<em>Python trap:</em> <code>curr[-0:]</code> returns the whole list — use <code>curr[max_words - overlap_words:]</code>!)</p>
+      </div>
+    </div>
+
+    <h3>Worked RRF Example (No Score Normalization Needed!)</h3>
+    <p>Dense outputs cosine scores in <code>[0, 1]</code>; BM25 outputs unbounded scores like <code>12.4</code>. Adding them directly is garbage. <strong>Reciprocal Rank Fusion (RRF)</strong> ignores raw scores and adds <code>1 / (60 + rank)</code> using <strong>1-based rank positions only</strong>:</p>
+    <table>
+      <thead>
+        <tr><th>Chunk</th><th>Dense Rank</th><th>BM25 Rank</th><th class="num">RRF Calculation (<code>k_rrf = 60</code>)</th><th class="num">Final Score</th></tr>
+      </thead>
+      <tbody>
+        <tr class="highlight"><td><code>doc_b</code></td><td>#2</td><td>#1</td><td class="num">1/62 + 1/61</td><td class="num">0.03252 (#1 Winner!)</td></tr>
+        <tr><td><code>doc_a</code></td><td>#1</td><td>#3</td><td class="num">1/61 + 1/63</td><td class="num">0.03227 (#2)</td></tr>
+        <tr><td><code>doc_d</code></td><td>—</td><td>#2</td><td class="num">0 + 1/62</td><td class="num">0.01613 (#3)</td></tr>
+      </tbody>
+    </table>
+    <p><strong>Bi-Encoder vs. Cross-Encoder:</strong> A <strong>bi-encoder</strong> embeds query and docs <em>separately</em> (docs pre-indexed once → fast over millions). A <strong>cross-encoder</strong> reads <code>[query, doc]</code> <em>together</em> with full token-to-token attention (super accurate, can't pre-index → only run on Top-20 candidates!). That's why <code>hybrid_rerank</code> fuses <code>self.candidate_pool</code> (20) chunks first, <em>not</em> <code>top_k</code> (5).</p>
+
+    <h3>Recall@5 vs. MRR@5 (Worked 5-Rank Example)</h3>
+    <p>Suppose the human answer key is <code>expected = ["c_7", "c_12"]</code> and your retriever returns <code>["c_2", "c_12", "c_9", "c_7", "c_1"]</code>:</p>
+    <ul>
+      <li><strong>Recall@5</strong> = <em>"What fraction of expected chunks appeared anywhere in top 5?"</em> → <code>2 / 2 = <strong>1.0</strong></code>. (At <code>k=3</code>, only <code>c_12</code> appears → <code>1 / 2 = 0.5</code>.)</li>
+      <li><strong>MRR@5 (Mean Reciprocal Rank)</strong> = <em>"How high up was the FIRST right hit?"</em> → <code>c_12</code> is at <strong>rank 2</strong> → <code>1 / 2 = <strong>0.5</strong></code>. (Rank 1 → 1.0, Rank 3 → 0.33, Miss → 0.0.) <strong>Skip empty <code>expected_chunk_ids</code></strong> (<code>unanswerable</code>) when averaging so they don't artificially lower Recall/MRR!</li>
+    </ul>
+
+    <h3>Your Actual Measured Lab 03 Benchmark Results (Portfolio Gold!)</h3>
+    <p><em>16 Kestrel Cloud docs → 43 chunks · 24 scored queries + 4 unanswerable · CPU laptop (<code>fastembed</code> ONNX + <code>faiss-cpu</code> + <code>BM25Okapi</code>)</em></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Mode</th>
+          <th class="num">Overall R@5</th>
+          <th class="num">Overall MRR@5</th>
+          <th class="num"><code>exact_code</code> (n=8)</th>
+          <th class="num"><code>semantic</code> (n=10)</th>
+          <th class="num"><code>multi_hop</code> (n=6)</th>
+          <th class="num">p50 / p95 (ms)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><code>dense</code></td><td class="num">0.958</td><td class="num">0.917</td><td class="num">0.875 / 0.875</td><td class="num">1.000 / 0.950</td><td class="num">1.000 / 0.917</td><td class="num">18.0 / 32.1</td></tr>
+        <tr><td><code>bm25</code></td><td class="num">0.750</td><td class="num">0.740</td><td class="num">1.000 / 0.906</td><td class="num">0.500 / 0.500</td><td class="num">0.833 / 0.917</td><td class="num">0.7 / 1.1</td></tr>
+        <tr class="highlight"><td><code>hybrid</code></td><td class="num">0.979</td><td class="num">0.823</td><td class="num">1.000 / 0.938</td><td class="num">1.000 / 0.675</td><td class="num">0.917 / 0.917</td><td class="num">19.8 / 31.6</td></tr>
+        <tr><td><code>hybrid_rerank</code></td><td class="num">1.000</td><td class="num">0.951</td><td class="num">1.000 / 0.938</td><td class="num">1.000 / 0.933</td><td class="num">1.000 / 1.000</td><td class="num">1578.9 / 1820.9</td></tr>
+      </tbody>
+    </table>
+    <div class="callout emerald">
+      <div class="callout-title">3 Real Engineering Takeaways From Your Own Data</div>
+      <ol style="margin-bottom:0;">
+        <li><strong>Exact-code rescue:</strong> On <code>"What is FIN-03?"</code>, <code>dense</code> scored <strong>0.00</strong> while <code>bm25</code> caught it — <code>hybrid</code> pushed <code>exact_code</code> R@5 from <strong>0.875 → 1.000</strong>.</li>
+        <li><strong>Equal-weight RRF hurt synonyms:</strong> On <em>"food paid back"</em>, <code>bm25</code> scored <code>0.00</code> and injected noise, dropping <code>semantic</code> MRR@5 from <strong>0.950 → 0.675</strong>.</li>
+        <li><strong>80× CPU latency penalty:</strong> Reranking hit <code>1.000 / 0.951</code> (fixing <code>semantic</code> &amp; <code>multi_hop</code>, zero gain on <code>exact_code</code>) — but spiked p50 from <strong>19.8 ms → 1,578.9 ms</strong>! On CPU, ship <code>hybrid</code> + weighted RRF; save Cross-Encoders for GPUs or smaller pools.</li>
+      </ol>
+    </div>
+
+    <div class="defense-box">
+      <div class="defense-head">Module 3 Oral-Defense Snapshot (Matches Interview Arena Q11–Q15)</div>
+      <div class="dq"><span class="badge-num">11</span><span class="dq-q">Why does Dense struggle with <code>FIN-03</code> + how does RRF fix it?</span> <span class="dq-a">Rare codes have weak semantic signal; BM25 matches exact tokens via IDF, and RRF fuses ranks only (no score normalization).</span></div>
+      <div class="dq"><span class="badge-num">12</span><span class="dq-q">Bi-Encoder vs Cross-Encoder?</span> <span class="dq-a">Bi-encoder embeds separately (pre-indexable, fast Top-20); Cross-encoder reads <code>[q, d]</code> jointly (accurate, slow → rerank only Top-20).</span></div>
+      <div class="dq"><span class="badge-num">13</span><span class="dq-q">Recall@5 vs MRR@5 + slices?</span> <span class="dq-a">Recall@5 = found anywhere in top 5; MRR@5 = <code>1/rank</code> of first hit. Overall averages hide slice collapses like <code>exact_code</code> or <code>semantic</code>.</span></div>
+      <div class="dq"><span class="badge-num">14</span><span class="dq-q">Why section-first + overlap chunking?</span> <span class="dq-a">Keeps headings attached to rules + preserves metadata; overlap prevents long sections from losing boundary context.</span></div>
+      <div class="dq"><span class="badge-num">15</span><span class="dq-q">When is HNSW needed over NumPy?</span> <span class="dq-a">Not at 1k–10k vectors! At 100k–millions (or high QPS + filtering + persistence), linear scans slow down and HNSW wins.</span></div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- APPENDIX: 1-PAGE RAPID ORAL-DEFENSE CHEAT SHEET                       -->
+  <!-- ===================================================================== -->
+  <section class="page-break">
+    <div class="part-banner amber">
+      <div class="part-eyebrow">Appendix · 5-Minute Pre-Interview Refresher</div>
+      <h1 class="part-title">1-Page Rapid Oral-Defense Cheat Sheet</h1>
+      <p class="part-sub">Scan this single page before every mock interview or <code>Interview Arena</code> session. Every core formula, shape, rule, and gotcha from Steps 1.1–3.5.</p>
+    </div>
+
+    <div class="cheat-grid">
+      <div class="cheat-card">
+        <strong class="hdr">1 · Cosine Similarity &amp; Shapes</strong>
+        <span class="formula">(d · q) / (‖d‖ · ‖q‖)</span><br />
+        <code>(48, 384) @ (384,) → (48,)</code>. L2-normalize once at index time → query time is pure <code>E_norm @ q_norm</code>. Never confuse <code>len()</code> (dimension) with <code>norm</code> (length).
+      </div>
+      <div class="cheat-card">
+        <strong class="hdr">2 · Stable Softmax &amp; Temp</strong>
+        <span class="formula">exp((z − M)/T) / Σ exp((z − M)/T)</span><br />
+        <code>M = max(z)</code> prevents <code>exp(1000) → inf → NaN</code>. <code>exp(−M)</code> cancels identically. Low <code>T</code> = sharp; high <code>T</code> = flat.
+      </div>
+      <div class="cheat-card">
+        <strong class="hdr">3 · Cross-Entropy (Log-Sum-Exp)</strong>
+        <span class="formula">−(z_y − M − log Σ exp(z − M))</span><br />
+        Avoids <code>−log(0.0) = inf</code> when confidently wrong. Untrained uniform model over <code>V</code> classes starts at loss <strong><code>ln(V)</code></strong>.
+      </div>
+      <div class="cheat-card">
+        <strong class="hdr">4 · Autograd &amp; Non-Linearity</strong>
+        Use <strong><code>.grad +=</code></strong> (never <code>=</code>) because branching paths sum via chain rule. Traverse in <strong>reverse topological order</strong>. Zero grads every step. Without <code>tanh()</code>/ReLU, stacked layers collapse to 1 line and fail XOR.
+      </div>
+      <div class="cheat-card">
+        <strong class="hdr">5 · Attention &amp; Causal Mask</strong>
+        <span class="formula">softmax(mask(Q@Kᵀ / √d_k)) @ V</span><br />
+        Divide by <code>√d_k</code> to prevent vanishing gradients. Mask future with <strong><code>−∞</code> BEFORE softmax</strong> so rows still sum to 1.0. Attention outputs <code>(T, D)</code> — pooling is separate!
+      </div>
+      <div class="cheat-card">
+        <strong class="hdr">6 · Model Families &amp; KV Cache</strong>
+        <strong>Encoder</strong> (BERT/BGE): bidirectional → embeddings/rerank. <strong>Decoder</strong> (GPT/Llama): causal → generation/agents. <strong>Prefill</strong> = parallel prompt + fill KV cache; <strong>Decode</strong> = 1 token/step reusing cache.
+      </div>
+
+      <div class="cheat-card em">
+        <strong class="hdr">7 · AI Agent in 1 Sentence</strong>
+        Bounded loop over <code>messages</code>: LLM receives history + JSON tool schemas → emits tool call or final answer → Python runs tool → appends observation → stops at final or <code>max_steps</code>.
+      </div>
+      <div class="cheat-card em">
+        <strong class="hdr">8 · AST vs eval() Security</strong>
+        Raw <code>eval()</code> + prompt injection = arbitrary code execution. Parse with <code>ast.parse(..., mode="eval")</code> and whitelist numeric constants (exclude <code>bool</code>!) + math ops only.
+      </div>
+      <div class="cheat-card em">
+        <strong class="hdr">9 · Error Recovery &amp; Retries</strong>
+        Never crash the agent loop on unknown tool / bad Pydantic args — return <code>{"ok": False, "error": "..."}</code> as an observation. HTTP: retry <code>429/503</code> w/ exponential backoff; <strong>never</strong> retry <code>400/401/404</code>.
+      </div>
+      <div class="cheat-card em">
+        <strong class="hdr">10 · Pipeline vs Agent + Frameworks</strong>
+        Known steps? Use a <strong>deterministic pipeline</strong> (2-stage extract@<code>T=0</code> → generate). Dynamic steps? Use an agent. <code>smolagents</code> CodeAgent writes Python; <code>LangGraph</code> = state+nodes+edges; <code>MCP</code> = standard tool protocol.
+      </div>
+
+      <div class="cheat-card vi">
+        <strong class="hdr">11 · Keyword vs Dense (1-Sec Test)</strong>
+        Can synonyms replace it? <strong>NO</strong> (<code>FIN-03</code>, <code>ERR-4092</code>, <code>KeyError</code>) → <strong>BM25</strong>. <strong>YES</strong> (<em>"food paid back"</em> ↔ <em>"meal reimbursement"</em>) → <strong>Dense</strong>. Use both!
+      </div>
+      <div class="cheat-card vi">
+        <strong class="hdr">12 · Chunking &amp; Overlap</strong>
+        Section-first (<code>#</code>/<code>##</code>/<code>###</code>) preserves headings &amp; metadata; fallback word window steps by <code>max_words − overlap_words</code>. Python gotcha: <code>curr[-0:]</code> is the whole list!
+      </div>
+      <div class="cheat-card vi">
+        <strong class="hdr">13 · RRF &amp; Retrieval Modes</strong>
+        <span class="formula">RRF(d) = Σ 1 / (60 + rank_L(d))</span><br />
+        Position-only (no score normalization). Keep best rank per duplicate inside a list; tie-break <code>(-score, chunk_id)</code>. In <code>hybrid_rerank</code>, fuse <code>candidate_pool</code> (20) first, <strong>not</strong> <code>top_k</code> (5).
+      </div>
+      <div class="cheat-card vi">
+        <strong class="hdr">14 · Recall@k, MRR@k &amp; Slices</strong>
+        <code>Recall@k = |top_k ∩ exp| / |exp|</code> (found at all?). <code>MRR@k = avg(1/rank_first)</code> (how high?). Skip empty <code>expected</code> (<code>unanswerable</code>). Always slice metrics — averages hide collapses!
+      </div>
+      <div class="cheat-card am">
+        <strong class="hdr">15 · FAISS, HNSW &amp; Unit-Vector Trick</strong>
+        Unit vectors: <code>IndexFlatIP</code> = cosine, and <span class="formula">‖a − q‖² = 2 − 2 cos θ</span>. Sort distances ascending, similarities descending. Use brute-force under ~50k chunks; use <strong>HNSW</strong> at 100k–millions.
+      </div>
+      <div class="cheat-card am">
+        <strong class="hdr">16 · Your Own Lab 03 Proof Points</strong>
+        <strong>FIN-03:</strong> Dense <code>0.00</code> → Hybrid <code>R@5=1.00</code>. <strong>Semantic:</strong> 50/50 RRF dropped MRR <code>0.950 → 0.675</code>. <strong>Rerank:</strong> <code>1.000/0.951</code> but <code>19.8ms → 1,578.9ms</code> on CPU (~80× slower!).
+      </div>
+    </div>
+
+    <div class="callout sky" style="margin-top:6px;">
+      <div class="callout-title">Your Personal Proof of Progress (Dec 7 – Dec 29, 2026)</div>
+      In 22 days you completed <strong>3 hands-on AI Engineering labs (38/38 passing tests in CI)</strong>, earned <strong>HF Agents Unit 1 (100%)</strong>, and produced a real CPU benchmark exposing two non-obvious production RAG trade-offs. You are <strong>5 months into software engineering</strong> — recognition comes first, cold recall comes from 10 minutes a day with this sheet + your <code>Interview</code> tab + Pass #2 rewrites. Keep showing up.
+    </div>
+
+    <div class="diagram-box" style="margin-top:6px; background:#ffffff; padding:6px 10px;">
+      <div class="diagram-caption">Quick Self-Test Checklist (Tick With a Pen After Speaking Each Out Loud Without Peeking)</div>
+      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:2.5px 10px; font-size:7.35pt; color:#334155;">
+        <div>☐ Q1 Softmax shift</div>
+        <div>☐ Q6 Agent in 1 sentence</div>
+        <div>☐ Q11 Dense vs BM25 + RRF</div>
+        <div>☐ Q2 Log-Sum-Exp + ln(V)</div>
+        <div>☐ Q7 AST vs eval()</div>
+        <div>☐ Q12 Bi vs Cross-Encoder</div>
+        <div>☐ Q3 Cosine + shapes</div>
+        <div>☐ Q8 Error observation</div>
+        <div>☐ Q13 Recall@5 vs MRR@5</div>
+        <div>☐ Q4 grad += &amp; zero_grad</div>
+        <div>☐ Q9 3 agent failures</div>
+        <div>☐ Q14 Section + overlap</div>
+        <div>☐ Q5 Linear MLP &amp; XOR</div>
+        <div>☐ Q10 2-stage pipeline</div>
+        <div>☐ Q15 HNSW vs brute-force</div>
+      </div>
+    </div>
+  </section>
+
+</body>
+</html>
