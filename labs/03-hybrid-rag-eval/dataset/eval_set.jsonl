@@ -1,0 +1,28 @@
+{"query": "ERR-4092", "expected_chunk_ids": ["02_incident_runbooks::chunk_0"], "category": "exact_code"}
+{"query": "What is FIN-03?", "expected_chunk_ids": ["01_travel_expenses::chunk_1"], "category": "exact_code"}
+{"query": "Tier-2B GPU specs and failover", "expected_chunk_ids": ["04_infrastructure_tiers::chunk_1"], "category": "exact_code"}
+{"query": "AUTH-772 fix", "expected_chunk_ids": ["03_auth_and_security::chunk_1"], "category": "exact_code"}
+{"query": "LIM-204 limit", "expected_chunk_ids": ["05_api_rate_limits::chunk_2"], "category": "exact_code"}
+{"query": "BKP-301 approval", "expected_chunk_ids": ["07_database_backups::chunk_1"], "category": "exact_code"}
+{"query": "PROC-08 turnaround", "expected_chunk_ids": ["13_vendor_procurement::chunk_1"], "category": "exact_code"}
+{"query": "RET-44 override", "expected_chunk_ids": ["14_data_retention::chunk_1"], "category": "exact_code"}
+{"query": "How do I get my food paid back on a work trip?", "expected_chunk_ids": ["01_travel_expenses::chunk_1"], "category": "semantic"}
+{"query": "Can I ask for my money back if I cancel a yearly plan quickly?", "expected_chunk_ids": ["06_billing_and_sla::chunk_2"], "category": "semantic"}
+{"query": "What should a client do when throttled and told to slow down?", "expected_chunk_ids": ["05_api_rate_limits::chunk_0"], "category": "semantic"}
+{"query": "How long do unused vacation days carry forward before expiring?", "expected_chunk_ids": ["12_pto_and_leave::chunk_0"], "category": "semantic"}
+{"query": "Who pays for my desk chair and monitor when working from home?", "expected_chunk_ids": ["11_remote_work_stipend::chunk_0"], "category": "semantic"}
+{"query": "My laptop battery died way too early — do I get a whole new computer?", "expected_chunk_ids": ["15_hardware_replacement::chunk_0"], "category": "semantic"}
+{"query": "How fast does someone answer when the whole site is down?", "expected_chunk_ids": ["09_support_escalation::chunk_0"], "category": "semantic"}
+{"query": "Can a developer use text message codes to log into production?", "expected_chunk_ids": ["03_auth_and_security::chunk_0"], "category": "semantic"}
+{"query": "How do we safely drop a database column without breaking rollbacks?", "expected_chunk_ids": ["08_deployment_pipeline::chunk_1"], "category": "semantic"}
+{"query": "When a customer asks us to erase all their personal data, what is our deadline?", "expected_chunk_ids": ["14_data_retention::chunk_0"], "category": "semantic"}
+{"query": "Compare our meal reimbursement cap and our monthly Wi-Fi allowance for remote staff.", "expected_chunk_ids": ["01_travel_expenses::chunk_1", "11_remote_work_stipend::chunk_1"], "category": "multi_hop"}
+{"query": "When production crashes with ERR-4092, how fast must on-call acknowledge it and how do we scale ingestion workers?", "expected_chunk_ids": ["02_incident_runbooks::chunk_0", "09_support_escalation::chunk_0"], "category": "multi_hop"}
+{"query": "What hardware security keys do new hires receive on Day 1, and what policy bans SMS codes for privileged access?", "expected_chunk_ids": ["10_onboarding_checklist::chunk_0", "03_auth_and_security::chunk_0"], "category": "multi_hop"}
+{"query": "Which code approves skipping the canary soak window, and which code clears offline retrieval quality gates beforehand?", "expected_chunk_ids": ["08_deployment_pipeline::chunk_2", "16_model_eval_standards::chunk_1"], "category": "multi_hop"}
+{"query": "If a database snapshot is 60 days old, how do we restore it, and what is our normal point-in-time recovery window?", "expected_chunk_ids": ["07_database_backups::chunk_0", "07_database_backups::chunk_1"], "category": "multi_hop"}
+{"query": "Who signs a $30,000 SaaS vendor agreement, and what invoice code handles SLA credit disputes?", "expected_chunk_ids": ["13_vendor_procurement::chunk_2", "06_billing_and_sla::chunk_1"], "category": "multi_hop"}
+{"query": "What is the company policy on bringing pets into the Lagos office?", "expected_chunk_ids": [], "category": "unanswerable"}
+{"query": "Does Kestrel Cloud offer an employee stock option buyback window every quarter?", "expected_chunk_ids": [], "category": "unanswerable"}
+{"query": "What is the Wi-Fi password for the conference rooms on the 4th floor?", "expected_chunk_ids": [], "category": "unanswerable"}
+{"query": "Which airline alliance gives engineers free business-class upgrades on domestic flights?", "expected_chunk_ids": [], "category": "unanswerable"}

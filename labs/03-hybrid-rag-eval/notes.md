@@ -10,6 +10,7 @@
 - **Tie-breaking:** sort by `(-score, chunk_id)` so higher RRF scores come first and exact ties break deterministically by `chunk_id`.
 - **`HybridRetriever.retrieve`:** routes `dense`, `bm25`, `hybrid`, and `hybrid_rerank`; maps `chunk_id → RetrievedChunk` via `by_id` to recover `.text`/`.metadata` after RRF, and keeps `candidate_pool` candidates before calling `self.rerank_fn` so a relevant chunk at rank 3+ isn't dropped before reranking.
 - **`Recall@k`, `MRR@k` & `summarize_eval_results`:** Recall@k checks what fraction of expected chunks appeared anywhere in top `k`; MRR@k scores `1 / rank` of the *first* hit; `summarize_eval_results` skips empty `expected_chunk_ids` (unanswerable queries) so overall and per-category averages aren't skewed.
+- **Live benchmark (`benchmark_report.md`, 16 docs → 43 chunks, 28 queries):** `hybrid` rescued `FIN-03` (where `dense` got `0.00`) at `19.8ms` p50, while equal-weight RRF hurt `semantic` MRR@5 (`0.950 → 0.675`). CPU cross-encoder reranking reached `1.000` Recall@5 / `0.951` MRR@5, but spiked p50 latency to `1,578.9ms` (~80× slower — over budget on CPU).
 
 ## 2. Bugs I Hit & How I Debugged Them
 - **Bug:** My chunker broke when `overlap=0`. Chunks kept growing past `size`.
@@ -33,5 +34,4 @@
 - [ ] Answered every Verbal Defense question in README.md out loud
 
 ## Still To Do
-- Optional live corpus benchmark (`corpus/` + `dataset/eval_set.jsonl` + `benchmark_report.md`)
 - Answer every Verbal Defense question in `README.md` out loud

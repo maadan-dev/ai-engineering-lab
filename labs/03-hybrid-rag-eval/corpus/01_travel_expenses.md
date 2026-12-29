@@ -1,0 +1,10 @@
+# Travel Expenses and Reimbursement Policy
+
+## Lodging and Airfare Bookings
+Employees traveling for approved client engagements or conferences must book economy airfare at least 14 days prior to departure through the corporate travel portal. Standard hotel nightly caps are set at $220 for tier-1 metropolitan areas (London, New York, San Francisco, Lagos Island business hubs) and $150 for secondary cities. Bookings exceeding the cap require pre-approval from a VP in writing before checkout.
+
+## Meal Reimbursement and Per-Diem Rules
+During business travel, employees are eligible for daily meal reimbursement under Finance code `FIN-03`. The itemized allowance covers breakfast ($20), lunch ($30), and dinner ($50), up to a combined ceiling of $100 per full travel day. Alcohol, minibar items, and personal snacks purchased outside meal windows are excluded from reimbursement. Receipts are mandatory for any single dining charge above $25; expenses below $25 may be logged with a brief merchant note and transaction date. When a conference or client hosts a complimentary meal, that portion of the daily allowance cannot be claimed twice. All claims must be submitted through Expensify within 10 business days of returning from the trip, attaching clear photographs or PDFs of the original itemized invoice rather than credit card slip summaries. Late submissions older than 30 days require an exception note countersigned by the department director. Approved `FIN-03` claims are batched every Thursday and deposited via direct payroll transfer in the following billing cycle. Currency conversion uses the European Central Bank mid-market rate on the exact date the transaction posted, with a 1.5% tolerance for card issuer foreign transaction fees. International travelers visiting countries without itemized receipt norms should file a signed per-diem attestation form along with proof of boarding.
+
+## Local Transit and Mileage
+Airport transfers should use public rail or standard rideshare tiers. Personal vehicle mileage is reimbursed at $0.65 per mile when driving exceeds 30 miles round-trip. Parking fees at terminals are covered for up to 7 consecutive days.
