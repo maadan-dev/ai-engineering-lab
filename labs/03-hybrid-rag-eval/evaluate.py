@@ -71,4 +71,56 @@ def summarize_eval_results(
             },
         }
     """
-    raise NotImplementedError("TODO(Lab 03): Implement summarize_eval_results in evaluate.py")
+    if k <= 0:
+        raise ValueError("k should be positive")
+    all_recalls = []
+    all_mrrs = []
+    latencies = []
+
+    cat_buckets = {}
+
+    for rec in records:
+        if "latency_ms" in rec:
+            latencies.append(rec['latency_ms'])
+        if not rec["expected_chunk_ids"]:
+            continue
+
+        r = recall_at_k(rec["retrieved_chunk_ids"], rec["expected_chunk_ids"], k=k)
+        m = mrr_at_k(rec["retrieved_chunk_ids"], rec["expected_chunk_ids"], k=k)
+        all_recalls.append(r)
+        all_mrrs.append(m)
+
+        cat = rec["category"]
+
+        if cat not in cat_buckets:
+            cat_buckets[cat] = {"recalls": [], "mrrs": []}
+        cat_buckets[cat]["recalls"].append(r)
+        cat_buckets[cat]["mrrs"].append(m)
+
+    count = len(all_recalls)
+    overall_recall = sum(all_recalls) / count if count else 0.0
+    overall_mrr = sum(all_mrrs) / count if count else 0.0
+
+    if latencies:
+        ordered = sorted(latencies)
+        p95_ms = ordered[round(0.95 * (len(ordered) - 1))]
+        p50_ms = ordered[round(0.50 * (len(ordered) - 1))]
+    else:
+        p50_ms = 0.0
+        p95_ms = 0.0
+
+    by_category = {}
+    for cat, vals in cat_buckets.items():
+        c = len(vals["recalls"])
+        by_category[cat] = {"recall_at_k": sum(vals["recalls"]) / c, "mrr_at_k": sum(vals["mrrs"]) / c, "count": c}
+
+    return {
+        "overall": {
+            "recall_at_k": overall_recall,
+            "mrr_at_k": overall_mrr,
+            "count": count,
+            "p50_ms": p50_ms,
+            "p95_ms": p95_ms,
+        },
+        "by_category": by_category,
+    }

@@ -93,4 +93,37 @@ class HybridRetriever:
         - ``hybrid_rerank``: fuse ``candidate_pool`` candidates via RRF, then re-score
           with ``self.rerank_fn`` (raise ``ValueError`` if ``rerank_fn`` is None).
         """
-        raise NotImplementedError("TODO(Lab 03): Implement HybridRetriever.retrieve in retriever.py")
+        if mode == "dense":
+            return self.dense_search_fn(query, top_k, metadata_filter)
+        if mode == "bm25":
+            return self.bm25_search_fn(query, top_k, metadata_filter)
+        if not (mode == "hybrid" or mode == "hybrid_rerank"):
+            raise ValueError("Invalid mode")
+        if mode =="hybrid_rerank" and self.rerank_fn is None:
+            raise ValueError("rerank_fn is None")
+        
+        dense_hits = self.dense_search_fn(query, self.candidate_pool, metadata_filter)
+        bm25_hits = self.bm25_search_fn(query, self.candidate_pool, metadata_filter)
+
+        by_id = {hit.chunk_id: hit for hit in dense_hits + bm25_hits}
+
+        dense_ids = [hit.chunk_id for hit in dense_hits]
+        bm25_ids = [hit.chunk_id for hit in bm25_hits]
+
+        fusion_top_k = top_k if mode =="hybrid" else self.candidate_pool
+
+        fused = reciprocal_rank_fusion([dense_ids, bm25_ids], k_rrf=self.k_rrf, top_k=fusion_top_k)
+
+        fused_chunks = []
+        for cid, rrf_score in fused:
+            fused_chunks.append(RetrievedChunk(
+                chunk_id=cid,
+                score=rrf_score,
+                text=by_id[cid].text,
+                metadata=by_id[cid].metadata
+            ))
+
+        if mode == "hybrid_rerank":
+            return self.rerank_fn(query, fused_chunks, top_k)
+        return fused_chunks
+        

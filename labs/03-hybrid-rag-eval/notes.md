@@ -1,13 +1,15 @@
 ﻿# Lab 03: Hybrid RAG, Vector DB & Eval Harness — Learning Notes
 
 **Date Started:** 2026-12-26  
-**Date Completed:** In progress  
+**Date Completed:** 2026-12-29  
 
 ## 1. Key Concepts That Clicked
 - **Overlapping chunks:** each window starts `size - overlap` words (the stride) after the last one, and repeats `overlap` words.
 - **Section-first chunking:** document → sections → pieces → `Chunk` objects. The index counts across the whole document.
 - **RRF:** ignore the raw scores and add `1 / (60 + rank)` from each list. A document missing from a list gets nothing from it.
 - **Tie-breaking:** sort by `(-score, chunk_id)` so higher RRF scores come first and exact ties break deterministically by `chunk_id`.
+- **`HybridRetriever.retrieve`:** routes `dense`, `bm25`, `hybrid`, and `hybrid_rerank`; maps `chunk_id → RetrievedChunk` via `by_id` to recover `.text`/`.metadata` after RRF, and keeps `candidate_pool` candidates before calling `self.rerank_fn` so a relevant chunk at rank 3+ isn't dropped before reranking.
+- **`Recall@k`, `MRR@k` & `summarize_eval_results`:** Recall@k checks what fraction of expected chunks appeared anywhere in top `k`; MRR@k scores `1 / rank` of the *first* hit; `summarize_eval_results` skips empty `expected_chunk_ids` (unanswerable queries) so overall and per-category averages aren't skewed.
 
 ## 2. Bugs I Hit & How I Debugged Them
 - **Bug:** My chunker broke when `overlap=0`. Chunks kept growing past `size`.
@@ -26,12 +28,10 @@
 > Before we can search documents, we cut them into small pieces. I cut at headings first, so each piece stays on one topic. If a section is too long, I slide a window over it and repeat a few words between pieces, so an idea sitting on the boundary is less likely to be lost. Later, two searches will rank those pieces: BM25 matches exact words and dense search matches meaning. RRF merges the two rankings using positions only.
 
 ## 4. Self-Check Gate
-- [ ] Wrote first draft myself (no blind copy-paste). *So far yes, with review and hints.*
-- [ ] All tests pass cleanly. *6 of 8 pass (`ingest.py`, `reciprocal_rank_fusion`, `recall_at_k`, `mrr_at_k`).*
+- [x] Wrote first draft myself (no blind copy-paste). *Every line of `ingest.py`, `retriever.py`, and `evaluate.py` written with guided step-by-step bites.*
+- [x] All tests pass cleanly. *8 of 8 pass in Lab 03 (`38/38` across Labs 01–03).*
 - [ ] Answered every Verbal Defense question in README.md out loud
 
 ## Still To Do
-- `HybridRetriever.retrieve` in `retriever.py`
-- `summarize_eval_results` in `evaluate.py`
-- Big-picture walkthrough connecting `ingest.py` → `retriever.py` → `evaluate.py`
-- Benchmark report
+- Optional live corpus benchmark (`corpus/` + `dataset/eval_set.jsonl` + `benchmark_report.md`)
+- Answer every Verbal Defense question in `README.md` out loud

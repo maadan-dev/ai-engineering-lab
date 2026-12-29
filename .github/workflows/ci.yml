@@ -32,7 +32,7 @@ jobs:
           pip install -r labs/01-math-for-ai/requirements.txt
           pip install -r labs/02-agent-from-scratch/requirements.txt
 
-      # Add labs/03-hybrid-rag-eval/tests .. labs/06-lora-finetune/tests here as each lab is completed
+      # Add labs/04-pytorch-mlflow/tests .. labs/06-lora-finetune/tests here as each lab is completed
       - name: Run completed lab pytest suites
         run: |
-          pytest -v labs/01-math-for-ai/tests labs/02-agent-from-scratch/tests
+          pytest -v labs/01-math-for-ai/tests labs/02-agent-from-scratch/tests labs/03-hybrid-rag-eval/tests
