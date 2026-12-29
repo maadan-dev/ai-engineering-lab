@@ -120,6 +120,7 @@
       items: {},         // { iqId: { reps, level, lastPracticed, nextReview, lastRating, note } }
       dates: {}          // { "YYYY-MM-DD": count }
     },
+    rewrites: {},        // { rwId: { reps, lastDone } }
     updatedAt: null
   });
 
@@ -177,6 +178,7 @@
         items: parsed.interview && parsed.interview.items && typeof parsed.interview.items === "object" ? parsed.interview.items : {},
         dates: parsed.interview && parsed.interview.dates && typeof parsed.interview.dates === "object" ? parsed.interview.dates : {}
       },
+      rewrites: parsed.rewrites && typeof parsed.rewrites === "object" ? parsed.rewrites : {},
       updatedAt: typeof parsed.updatedAt === "string" ? parsed.updatedAt : null
     };
   }
@@ -342,7 +344,7 @@
       ]
     },
     "m4-s5": {
-      skipNoise: "Do NOT write Lab 04 solution code for me — guide me through small prerequisite drills and PR-review my drafts of data.py, model.py, train.py, and error_analysis.py.",
+      skipNoise: "Intern priority: nail tensor shapes and the 5-line PyTorch training loop (zero_grad → forward → loss → backward → step). Keep heavy MLOps/MLflow boilerplate light and guide me through data.py, model.py, and train.py one function at a time — never write Lab 04 solution code for me.",
       drills: [
         "Drill 1: Masked mean pooling over a (2, 4, 8) tensor using a (2, 4) attention_mask.",
         "Drill 2: Sanity-check overfit a single 8-row batch to loss < 0.05."
@@ -370,7 +372,7 @@
       ]
     },
     "m5-s4": {
-      skipNoise: "Do NOT write Lab 05 solution code for me — walk me through prerequisite shape drills and PR-review my bpe.py and gpt.py drafts.",
+      skipNoise: "Intern priority: focus on byte-level BPE merges and tracing CausalSelfAttention shapes on tiny CPU tensors (e.g., B=2, T=4, C=8, nh=2). Keep training tiny and CPU-friendly — never write Lab 05 solution code for me.",
       drills: [
         "Drill 1: Write a tiny causality test proving mutating token t+1 leaves logits 0..t unchanged.",
         "Drill 2: Implement temperature + top-k filtering on a 1D logit vector."
@@ -396,8 +398,115 @@
         "Write a text normalizer + train/eval duplicate leakage detector catching whitespace/casing duplicates.",
         "Design 1 Minimum Functionality, 1 Invariance, and 1 Directional test for a ticket-routing model."
       ]
+    },
+    "m6-s6": {
+      skipNoise: "Intern priority: master LoRA rank math (ΔW = B @ A), Prompting vs. RAG vs. LoRA decision-making, and 1 clean FastAPI + Pydantic endpoint with an offline stub predictor (massive internship signal!). Keep heavy GPU training headaches optional.",
+      drills: [
+        "Drill 1: Compute trainable LoRA params for W in R^(4096x4096) with r=8 in pure Python and explain why B starts at 0.",
+        "Drill 2: Build 1 FastAPI POST /predict route with Pydantic input/output validation and test it with TestClient."
+      ]
     }
   };
+
+  // Pass #2: 12 Curated 15-Minute Blank-File Core Rewrites (2 per Lab 01–06)
+  const CORE_REWRITES = [
+    {
+      id: "rw-1a",
+      lab: "Lab 01",
+      name: "cosine_similarity_matrix",
+      file: "similarity.py",
+      focus: "Vectorized (N, D) @ (D,) normalized dot product + zero-vector guard.",
+      toyExample: "docs = np.array([[3.0, 4.0], [0.0, 0.0], [0.6, 0.8]]), q = np.array([0.6, 0.8]) -> np.array([1.0, 0.0, 1.0])"
+    },
+    {
+      id: "rw-1b",
+      lab: "Lab 01",
+      name: "softmax",
+      file: "activations.py",
+      focus: "Numerically stable max-shifted softmax with temperature scaling.",
+      toyExample: "softmax(np.array([1000.0, 1001.0, 1002.0])) -> sums to 1.0 with zero NaN/inf"
+    },
+    {
+      id: "rw-2a",
+      lab: "Lab 02",
+      name: "safe_calculator",
+      file: "tools.py",
+      focus: "Safe AST math evaluator rejecting imports, calls, and code injection.",
+      toyExample: "safe_calculator('(2 + 3) * 4') -> 20.0; safe_calculator('__import__(\"os\").system(\"ls\")') -> raises ValueError"
+    },
+    {
+      id: "rw-2b",
+      lab: "Lab 02",
+      name: "run_agent",
+      file: "agent.py",
+      focus: "Bounded ReAct loop handling tool calls, unknown-tool recovery, and max_steps.",
+      toyExample: "Mock LLM returns tool call -> execute tool -> append observation -> return final answer (max_steps=4)"
+    },
+    {
+      id: "rw-3a",
+      lab: "Lab 03",
+      name: "split_with_overlap",
+      file: "ingest.py",
+      focus: "Sliding word window with max_words, overlap_words, and tail preservation.",
+      toyExample: "split_with_overlap('w0 w1 w2 w3 w4 w5 w6', max_words=4, overlap_words=1) -> ['w0 w1 w2 w3', 'w3 w4 w5 w6']"
+    },
+    {
+      id: "rw-3b",
+      lab: "Lab 03",
+      name: "reciprocal_rank_fusion",
+      file: "retriever.py",
+      focus: "Pure-Python RRF with per-list dedup and deterministic (-score, chunk_id) tie-breaking.",
+      toyExample: "reciprocal_rank_fusion([['a', 'b'], ['b', 'c']], k_rrf=60) -> 'b' ranks #1 (1/62 + 1/61)"
+    },
+    {
+      id: "rw-4a",
+      lab: "Lab 04",
+      name: "pad_batch",
+      file: "data.py",
+      focus: "Dynamic batch padding + 1/0 attention_mask for variable-length sequences.",
+      toyExample: "pad_batch([[2, 3, 4], [5]], pad_id=0) -> ids=[[2, 3, 4], [5, 0, 0]], mask=[[1, 1, 1], [1, 0, 0]]"
+    },
+    {
+      id: "rw-4b",
+      lab: "Lab 04",
+      name: "train_one_epoch",
+      file: "train.py",
+      focus: "5-line PyTorch training step: zero_grad, forward, loss, backward, step.",
+      toyExample: "Tiny 2-layer nn.Module over 8 synthetic rows -> verify loss decreases after 1 epoch"
+    },
+    {
+      id: "rw-5a",
+      lab: "Lab 05",
+      name: "train_bpe",
+      file: "bpe.py",
+      focus: "Count adjacent token pairs and merge the most frequent pair repeatedly.",
+      toyExample: "ids = [97, 97, 97, 98, 100, 97, 97, 97] -> merge most frequent (97, 97) into 256 -> [256, 97, 98, 100, 256, 97]"
+    },
+    {
+      id: "rw-5b",
+      lab: "Lab 05",
+      name: "CausalSelfAttention.forward",
+      file: "gpt.py",
+      focus: "Q @ K.T / sqrt(hs) with lower-triangular -inf causal mask before softmax.",
+      toyExample: "x shape (2, 4, 8) with nh=2, hs=4 -> output shape (2, 4, 8), future token mutation causes 0 change at earlier steps"
+    },
+    {
+      id: "rw-6a",
+      lab: "Lab 06",
+      name: "lora_param_count",
+      file: "notes.md / script",
+      focus: "Compute trainable LoRA params (d_in * r + r * d_out) and % reduction vs full W.",
+      toyExample: "lora_param_count(4096, 4096, r=8) -> full=16777216, lora=65536 (~0.39%)"
+    },
+    {
+      id: "rw-6b",
+      lab: "Lab 06",
+      name: "predict_endpoint",
+      file: "api.py",
+      focus: "FastAPI POST /predict route with strict Pydantic request/response schemas.",
+      toyExample: "POST /predict {'text': 'reset pwd'} -> 200 {'label': 'auth', 'confidence': 0.92}; missing field -> 422"
+    }
+  ];
 
   function buildTutorPrompt(step) {
     const extra = STEP_TUTOR_EXTRAS[step.id] || null;
@@ -434,15 +543,16 @@
 
     lines.push(
       ``,
-      `## How to Teach Me (Follow Strictly — ONE Stage at a Time, Wait for My Reply!)`,
-      `1. **Plain-English Intuition First:** Teach the most important concept(s) from first principles using concrete numbers before textbook jargon.`,
-      `2. **Worked Example:** Trace 1 small concrete example step by step so I see every intermediate value/shape.`,
-      `3. **Tiny Coding Warmups (Muscle Memory):** Give me 2–3 small Python coding exercises one at a time (starting easy). Let ME write the first draft — never hand me the answer first. Review my draft like a senior engineer PR and ask me "why?" on key lines.`,
-      `4. **Mastery Check:** Before we finish, quiz me with 2 plain-English recall questions to prove I own this without looking at notes.`,
+      `## How to Teach Me (STRICT — Match How My Brain Works!)`,
+      `I am targeting an **AI Engineering internship / junior role**, NOT memorizing senior boilerplate.`,
+      `1. **ONE file & ONE function at a time:** Never dump a 3-file architecture or abstract callback signatures all at once.`,
+      `2. **Concrete Toy \`Input → Output\` Example FIRST:** Before asking me for any code, show the exact small Python list/dict/array going in and the exact value coming out (with real numbers, no abstract types).`,
+      `3. **5-to-8-Line Guided Bites:** Break the function into tiny 5–8 line bites. Let ME write each bite first, review it bluntly, and wait for my reply before moving to the next bite.`,
+      `4. **Intern-Ready Clarity & Recall Check:** Use plain English and concrete numbers before textbook jargon, then close with 2 short plain-English recall questions.`,
       ``,
       `Reference material: ${step.primaryLink ? step.primaryLink.url : CONFIG.repoUrl}`,
       ``,
-      `Start with Stage 1 now (keep it crisp and clear, then pause for my response).`
+      `Start with Stage 1 ONLY (1 concrete toy input → output example in plain English), then pause for my reply.`
     );
 
     return lines.join("\n");
@@ -1651,6 +1761,78 @@
   }
 
   // =========================================================================
+  // PASS #2: 15-MINUTE BLANK-FILE CORE REWRITES
+  // =========================================================================
+  function getRewriteRecord(id) {
+    return (state.rewrites && state.rewrites[id]) || { reps: 0, lastDone: null };
+  }
+
+  function buildRewritePrompt(drill) {
+    return [
+      `Act as my strict, supportive interviewer for a **15-minute blank-file rewrite drill** (Pass #2 cold recall).`,
+      ``,
+      `## Target Function`,
+      `- **${drill.lab} — \`${drill.name}\`** (from \`${drill.file}\`)`,
+      `- **Core idea:** ${drill.focus}`,
+      `- **Concrete toy test case:** \`${drill.toyExample}\``,
+      ``,
+      `## Rules (DO NOT VIOLATE)`,
+      `1. Do NOT write or show me the solution code! I am rewriting this from a blank file without peeking.`,
+      `2. Start by confirming only the exact function signature + that 1 concrete \`input → output\` test case, then wait for my rough draft.`,
+      `3. If I get stuck, give ONLY a 1-line invariant hint (never a code block).`,
+      `4. After I paste my draft, review it like a senior interviewer: check edge cases, shapes, and ask me 1 quick "why?" question.`,
+      ``,
+      `Give me the prompt to start my blank-file draft now.`
+    ].join("\n");
+  }
+
+  function logCoreRewrite(id) {
+    const drill = CORE_REWRITES.find((d) => d.id === id);
+    if (!drill) return;
+    if (!state.rewrites || typeof state.rewrites !== "object") state.rewrites = {};
+    const beforeRank = computeXpAndRank().rank.tier;
+    const beforeTrifecta = computeDailyTrifecta().allDone;
+    const prev = getRewriteRecord(id);
+    const nextReps = (prev.reps || 0) + 1;
+    state.rewrites[id] = { reps: nextReps, lastDone: todayStr() };
+    saveState();
+    renderAll();
+    checkAndCelebrate(beforeRank, beforeTrifecta, nextReps === 1 ? "normal" : "subtle");
+    showToast(`Logged cold rewrite #${nextReps}: ${drill.name} (+20 XP)!`);
+  }
+
+  function renderCoreRewrites() {
+    const listEl = document.getElementById("coreRewritesList");
+    const badgeEl = document.getElementById("rewritesSummaryBadge");
+    if (!listEl) return;
+    const doneCount = CORE_REWRITES.filter((d) => getRewriteRecord(d.id).reps > 0).length;
+    if (badgeEl) badgeEl.textContent = `${doneCount}/${CORE_REWRITES.length} cold`;
+
+    listEl.innerHTML = CORE_REWRITES.map((d) => {
+      const rec = getRewriteRecord(d.id);
+      const isDoneRw = rec.reps > 0;
+      const meta = isDoneRw
+        ? `${rec.reps} cold rep${rec.reps === 1 ? "" : "s"} · last ${escapeHtml(rec.lastDone)}`
+        : escapeHtml(d.file);
+      return `
+        <div class="rewrite-row ${isDoneRw ? "is-done" : ""}">
+          <div class="rewrite-main">
+            <div class="rewrite-title">
+              <span class="badge badge-time">${escapeHtml(d.lab)}</span>
+              <code>${escapeHtml(d.name)}</code>
+            </div>
+            <div class="rewrite-meta">${escapeHtml(d.focus)} · <span class="mono-val">${meta}</span></div>
+          </div>
+          <div class="rewrite-actions">
+            <button class="btn btn-tutor btn-sm" type="button" data-rw-prompt="${escapeHtml(d.id)}" title="Copy blank-file rewrite prompt (no spoilers)">✦ Prompt</button>
+            <button class="btn ${isDoneRw ? "btn-secondary" : "btn-success"} btn-sm" type="button" data-rw-log="${escapeHtml(d.id)}">${isDoneRw ? "+1 Rep" : "✓ Did Cold"}</button>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  // =========================================================================
   // STUDIO MOMENTUM: ENGINEER RANK, DAILY TRIFECTA, 12-WEEK HEATMAP & ROADMAP
   // =========================================================================
   function computeXpAndRank() {
@@ -1670,6 +1852,12 @@
       if (rec && rec.reps > 0) {
         xp += Math.min(rec.reps, 4) * 15;
         if (rec.level >= 3) xp += 25;
+      }
+    });
+    CORE_REWRITES.forEach((d) => {
+      const rec = getRewriteRecord(d.id);
+      if (rec && rec.reps > 0) {
+        xp += Math.min(rec.reps, 3) * 20;
       }
     });
 
@@ -1704,6 +1892,9 @@
     });
     Object.entries((state.interview && state.interview.dates) || {}).forEach(([d, count]) => {
       bump(d, "iq", Number(count || 0));
+    });
+    Object.values(state.rewrites || {}).forEach((rec) => {
+      if (rec && rec.lastDone && rec.reps > 0) bump(rec.lastDone, "ai", 1);
     });
     return map;
   }
@@ -2425,6 +2616,20 @@
       iqDates[d] = Math.max(Number(loc.interview.dates[d] || 0), Number(rem.interview.dates[d] || 0));
     });
 
+    // 7. Merge Pass #2 core rewrite drills (higher reps wins; tie -> newer lastDone)
+    const rewrites = {};
+    const allRwIds = new Set([...Object.keys(loc.rewrites || {}), ...Object.keys(rem.rewrites || {})]);
+    allRwIds.forEach((id) => {
+      const a = loc.rewrites[id];
+      const b = rem.rewrites[id];
+      if (a && !b) { rewrites[id] = { ...a }; return; }
+      if (b && !a) { rewrites[id] = { ...b }; return; }
+      let winner = a;
+      if ((b.reps || 0) > (a.reps || 0)) winner = b;
+      else if ((b.reps || 0) === (a.reps || 0) && String(b.lastDone || "") > String(a.lastDone || "")) winner = b;
+      rewrites[id] = { ...winner };
+    });
+
     return {
       completed,
       tombstones,
@@ -2432,6 +2637,7 @@
       notes,
       dsa: { items: dsaItems, dates: dsaDates },
       interview: { items: iqItems, dates: iqDates },
+      rewrites,
       updatedAt: new Date(Math.max(locTime, remTime, Date.now())).toISOString()
     };
   }
@@ -2679,6 +2885,7 @@
     renderStudioSidebar();
     renderStats();
     renderHero();
+    renderCoreRewrites();
     renderModules();
     renderDsaStats();
     renderDsaTodayCard();
@@ -2725,6 +2932,22 @@
       renderModules();
       const modEl = document.querySelector(`.module-card[data-module-id="${modId}"]`);
       if (modEl) modEl.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+
+    // Pass #2 Blank-File Core Rewrites delegation
+    document.getElementById("coreRewritesList")?.addEventListener("click", (e) => {
+      const promptBtn = e.target.closest("[data-rw-prompt]");
+      if (promptBtn) {
+        const drill = CORE_REWRITES.find((d) => d.id === promptBtn.getAttribute("data-rw-prompt"));
+        if (drill) {
+          copyTextToClipboard(buildRewritePrompt(drill), `Copied blank-file rewrite prompt for ${drill.name}!`);
+        }
+        return;
+      }
+      const logBtn = e.target.closest("[data-rw-log]");
+      if (logBtn) {
+        logCoreRewrite(logBtn.getAttribute("data-rw-log"));
+      }
     });
 
     // AI Track delegation

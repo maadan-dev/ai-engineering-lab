@@ -181,7 +181,7 @@ window.AI_LAB_CURRICULUM = [
         platform: "Hands-On Build",
         platformKey: "lab",
         type: "build",
-        duration: "3–5 hrs",
+        duration: "2–4 days (bite-sized)",
         cert: null,
         intro: "Time to turn theory into permanent muscle memory. Open labs/01-math-for-ai in your editor and implement vectorized cosine similarity, numerically stable softmax, cross-entropy loss, and a scalar backpropagation engine (Value) in pure Python & NumPy — zero PyTorch, zero solution code.",
         focusPoints: [
@@ -353,7 +353,7 @@ window.AI_LAB_CURRICULUM = [
         platform: "Hands-On Build",
         platformKey: "lab",
         type: "build",
-        duration: "4–6 hrs",
+        duration: "3–5 days (bite-sized)",
         cert: null,
         intro: "Before touching LangGraph or smolagents in Unit 2, build your own production-disciplined agent loop in pure Python (labs/02-agent-from-scratch). Once you write the loop, schema validation, error recovery, and trace logger yourself, every agent framework becomes transparent.",
         focusPoints: [
@@ -570,7 +570,7 @@ window.AI_LAB_CURRICULUM = [
         platform: "Hands-On Build",
         platformKey: "lab",
         type: "build",
-        duration: "5–7 hrs",
+        duration: "3–5 days (bite-sized)",
         cert: null,
         intro: "Build the v2 RAG architecture you talked about in your interview prep! Combine BM25 + persistent dense vector search using your own Reciprocal Rank Fusion (RRF) implementation, add a local cross-encoder reranker, and prove with numbers when each upgrade helps.",
         focusPoints: [
@@ -769,7 +769,7 @@ window.AI_LAB_CURRICULUM = [
         platform: "Hands-On Build",
         platformKey: "lab",
         type: "build",
-        duration: "4–6 hrs",
+        duration: "3–5 days (bite-sized)",
         cert: null,
         intro: "Train a PyTorch multi-class text classifier with a hand-written training loop and run 4 disciplined MLflow experiments: single-batch overfit sanity check, intentional underfit, intentional overfit, and regularized best run.",
         focusPoints: [
@@ -917,7 +917,7 @@ window.AI_LAB_CURRICULUM = [
         platform: "Hands-On Build",
         platformKey: "lab",
         type: "build",
-        duration: "5–8 hrs",
+        duration: "4–6 days (bite-sized)",
         cert: null,
         intro: "Implement your own byte-level BPE tokenizer and a shape-annotated mini GPT Transformer in PyTorch without nn.MultiheadAttention. Prove with a unit test that mutating future token t+1 causes strictly 0.0 change in logits at positions 0..t.",
         focusPoints: [
@@ -1109,7 +1109,7 @@ window.AI_LAB_CURRICULUM = [
         platform: "Hands-On Build",
         platformKey: "lab",
         type: "build",
-        duration: "6–10 hrs",
+        duration: "4–6 days (bite-sized)",
         cert: null,
         intro: "Your capstone build! Fine-tune a small open LLM (1B–3B) on free Google Colab T4 using LoRA/QLoRA for a strict structured-output task, benchmark base prompting vs. LoRA head-to-head on held-out examples, and ship FastAPI serving + behavioral tests + CI.",
         focusPoints: [
